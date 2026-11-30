@@ -1,0 +1,13 @@
+# 外部特征（可选）
+# 每行一条，支持：
+#   hash:<sha256>                    追加已知样本哈希
+#   path:<含环境变量的路径>          追加扫描路径，例如 path:%USERPROFILE%\Downloads
+# 以 # 开头为注释。放入本文件同目录即可被 XRedCleaner.ps1 自动加载。
+
+# 已内置：
+# e651fb5086d4685615e22f9efc1e0d78803e74b0be2653fcae456de03e0090e1  Synaptics.exe
+# b9eae90f8e942cc4586d31dc484f29079651ad64c49f90d99f86932630c66af2  SSLLibrary hook DLL
+
+# 发现新变种时把哈希加在这里：
+# hash:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+# path:%USERPROFILE%\Desktop

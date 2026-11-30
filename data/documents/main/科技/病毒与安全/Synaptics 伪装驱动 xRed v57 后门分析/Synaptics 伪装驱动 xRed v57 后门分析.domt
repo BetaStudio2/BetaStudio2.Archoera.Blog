@@ -1,0 +1,816 @@
+---
+id: xred-synaptics-backdoor-analysis-20261130
+title: 伪装成 Synaptics 驱动的 xRed v57 后门：一份纯静态逆向记录
+subtitle: 从宏文档投放、Delphi 主程序到键盘钩子与明文 C2，完整拆解一个仍在演进的远控家族
+category: 科技/病毒与安全
+tags:
+  - 逆向工程
+  - 恶意软件分析
+  - xRed
+  - Synaptics
+  - Delphi
+  - 后门
+  - 键盘记录
+  - YARA
+  - Sigma
+  - 应急响应
+author_uuid: a2c9-2c8d-0967-620e
+author: BetaStudio2
+version: v1.0.0
+status: published
+format: domt
+filename: Synaptics 伪装驱动 xRed v57 后门分析.domt
+language: zh-CN
+created: '2026-11-30'
+updated: '2026-11-30'
+published_at: '2026-11-30T00:00:00+08:00'
+event_date: '2026-11-29'
+description: >-
+  一份针对伪装成 Synaptics 触摸板驱动的 xRed（XRed57）远控后门的纯静态分析记录：
+  还原宏文档投放链、Delphi 主程序结构、配置加密、明文 C2 协议、键盘钩子、自动更新与
+  SMTP 外传能力，并给出 IOC、YARA / Sigma 规则与主机处置建议。样本全程未执行。
+summary: >-
+  样本以「Synaptics Pointing Device Driver」之名伪装，实际是 Delphi 编写的 xRed v57
+  远控后门：内嵌 XLSM 宏投放器与键盘钩子 DLL，具备远程命令、屏幕截图、文件上传下载、
+  USB/目录监控、配置加密与三源自更新能力，C2 使用 1199 端口的明文行协议。本文基于
+  纯静态证据还原其完整链路，并给出检测与清除思路。
+cover: assets/smartscreen-xred-mooo.jpg
+assets:
+  - id: smartscreen
+    type: image
+    format: jpeg
+    path: assets/smartscreen-xred-mooo.jpg
+    title: Microsoft Defender SmartScreen 拦截 xred.mooo.com
+    source: 分析主机实机截图
+    caption: Microsoft Defender SmartScreen 对 xred.mooo.com 的拦截提示（2026-11-30）
+key_facts:
+  sample_name: Synaptics.exe
+  family: xRed (XRed57)
+  language: Delphi / Object Pascal
+  file_type: PE32 GUI i386
+  file_size: 771584
+  sha256: e651fb5086d4685615e22f9efc1e0d78803e74b0be2653fcae456de03e0090e1
+  md5: 678be511c68a90c92c13007e743f7655
+  c2: xred.mooo.com:1199
+  protocol: 明文 TCP 行协议
+  persistence: HKCU Run + autorun.inf
+  capabilities:
+    - 远程命令执行
+    - 屏幕截图
+    - 文件上传/下载/删除
+    - 键盘记录
+    - USB/目录监控
+    - 浏览器与邮件凭据窃取
+    - SMTP 邮件外传
+    - 自更新与再投放
+  analysis_mode: L0 纯静态，样本未执行
+  analysis_date: '2026-11-29'
+  detection:
+    yara: 5 条
+    sigma: 5 条
+sections:
+  - id: overview
+    title: 样本画像
+  - id: static
+    title: 静态结构
+  - id: dropper
+    title: 投放链
+  - id: install
+    title: 安装与持久化
+  - id: config
+    title: 配置系统与加密
+  - id: c2
+    title: C2 协议与上线握手
+  - id: commands
+    title: 远程控制能力
+  - id: keylog
+    title: 键盘钩子组件
+  - id: update
+    title: 自动更新与二次投放
+  - id: smtp
+    title: SMTP 邮件外传
+  - id: detection
+    title: 检测、IOC 与 ATT&CK 映射
+  - id: response
+    title: 主机处置建议
+  - id: limits
+    title: 分析边界与几点反思
+references:
+  - title: MITRE ATT&CK — Persistence / Command and Control
+    publisher: MITRE
+    url: https://attack.mitre.org/
+  - title: YARA Documentation
+    publisher: VirusTotal / YARA Project
+    url: https://yara.readthedocs.io/
+  - title: Sigma Rule Specification
+    publisher: Sigma HQ
+    url: https://sigmahq.io/
+enabled: true
+featured: false
+reading_time_minutes: 16
+word_count_estimate: 5600
+---
+
+<article class="blog-post" data-title="伪装成 Synaptics 驱动的 xRed v57 后门：一份纯静态逆向记录">
+
+  <header class="post-header">
+    <p class="post-meta">
+      <span class="post-date">2026-11-30</span>
+      <span> · </span>
+      <span class="post-category">科技 / 程式</span>
+      <span> · </span>
+      <span class="post-author">BetaStudio2</span>
+    </p>
+    <h1 class="post-title">伪装成 Synaptics 驱动的 xRed v57 后门：一份纯静态逆向记录</h1>
+    <p class="post-lead">
+      一个名为 <code>Synaptics.exe</code> 的文件，版本资源写着
+      <em>Synaptics Pointing Device Driver</em>，看上去像触摸板驱动；
+      但它的字符串表里反复出现 <code>XRed57 &gt; </code>、<code>xred.mooo.com</code>
+      和 <code>GetCMDAccess</code>。本文记录对这个样本的<strong>纯静态</strong>分析过程：
+      不运行、不联网、不上传沙箱，只从文件结构与反汇编中还原它到底能做什么。
+    </p>
+  </header>
+
+  <section class="post-section">
+    <h2>一、样本画像：一个「驱动」的真实身份</h2>
+    <p>
+      样本来自一个带密码的 RAR 压缩包，解压后得到单个 771,584 字节的 Windows 可执行文件。
+      从 PE 结构看，它是典型的 <strong>Borland Delphi</strong> 产物：8 个节区、
+      <code>CODE / DATA / BSS / .idata / .tls / .rdata / .reloc / .rsrc</code> 的布局，
+      以及入口点 <code>0x0049ab80</code> 处明显的 Delphi 运行时特征。
+    </p>
+    <p>
+      最值得注意的不是它像什么，而是它<em>声称</em>自己是什么。版本资源被伪造成
+      Synaptics 触摸板驱动，文件版本 <code>1.0.0.4</code>，语言区域甚至是土耳其语
+      （<code>0x041F</code>）。但 PE 的 Security Directory 为 0——<strong>没有任何数字签名</strong>。
+      真正的硬件驱动通常有完整的签名链，这一点本身就足以引起怀疑。
+    </p>
+
+    <table class="post-table">
+      <thead>
+        <tr><th>项目</th><th>值</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>外层文件</td><td><code>病毒本体.rar</code>（RAR5，带密码）</td></tr>
+        <tr><td>载荷</td><td><code>2222/Synaptics.exe</code>，771,584 B，PE32 GUI i386</td></tr>
+        <tr><td>编译时间戳</td><td>1992-06-20（Delphi 默认值/伪造，非真实编译时间）</td></tr>
+        <tr><td>数字签名</td><td>无（Security Directory = 0）</td></tr>
+        <tr><td>主载荷 SHA-256</td><td><code>e651fb5086d4685615e22f9efc1e0d78803e74b0be2653fcae456de03e0090e1</code></td></tr>
+        <tr><td>主载荷 MD5</td><td><code>678be511c68a90c92c13007e743f7655</code></td></tr>
+        <tr><td>外层 RAR SHA-256</td><td><code>e0774e4f422f40e9eac281f02e3eaaeec083b6cbb6ffd97764d7c228a3a69f83</code></td></tr>
+        <tr><td>内嵌钩子 DLL SHA-256</td><td><code>b9eae90f8e942cc4586d31dc484f29079651ad64c49f90d99f86932630c66af2</code></td></tr>
+        <tr><td>家族标识</td><td><code>XRed57</code>、<code>xred.mooo.com</code></td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      结论很直接：这不是一个「疑似」样本，而是一个功能完整的
+      <strong>xRed（XRed57）远控后门</strong>。它伪装成硬件驱动的目的，是降低用户与
+      EDR 白名单的警惕——毕竟「Synaptics 驱动」听起来比随机命名的 exe 可信得多。
+    </p>
+  </section>
+
+  <section class="post-section">
+    <h2>二、静态结构：一个主程序，两枚「子弹」</h2>
+    <p>
+      外层 PE 的资源目录里藏着两个关键对象，它们决定了这个样本的完整攻击链：
+    </p>
+    <ul>
+      <li>
+        <strong>RCDATA 1055 / 1055</strong>，15,360 字节，偏移 <code>0xb35d8</code>：
+        一个 14 KB 的 PE32 DLL，导出仅两个函数 <code>HookOn</code> 与 <code>HookOff</code>。
+      </li>
+      <li>
+        <strong>RCDATA 0 / 0</strong>，18,387 字节，偏移 <code>0xb7978</code>：
+        一个内嵌的 XLSM 容器，内含 <code>xl/vbaProject.bin</code> 宏工程。
+      </li>
+    </ul>
+    <p>
+      其余资源是图标、光标、位图、字符串表和 Delphi 窗体（<code>TPF0</code>），
+      看起来与正常的 Delphi 程序无异。这种「正常外壳 + 恶意资源」的组合，
+      是该家族常见的免杀思路：主程序本身不需要太多可疑 API，
+      真正危险的动作由资源里的 DLL 与宏文档完成。
+    </p>
+
+    <h3>2.1 导入表透露的能力边界</h3>
+    <p>
+      外层导入表覆盖了网络、进程、文件、注册表四类基础能力：
+    </p>
+    <ul>
+      <li>
+        <strong>网络</strong>：<code>InternetOpenA</code>、<code>InternetOpenUrlA</code>、
+        <code>InternetReadFile</code>、<code>InternetGetConnectedState</code>、
+        <code>WSAStartup</code>、<code>socket</code>、<code>connect</code>、
+        <code>send</code>、<code>recv</code>。
+      </li>
+      <li>
+        <strong>进程与内存</strong>：<code>CreateProcessA</code>、<code>ShellExecuteExA</code>、
+        <code>VirtualAlloc</code>、<code>LoadLibraryA</code>、<code>LoadLibraryExA</code>、
+        <code>GetProcAddress</code>。
+      </li>
+      <li>
+        <strong>文件</strong>：<code>CreateFileA</code>、<code>WriteFile</code>、
+        <code>CopyFileA</code>、<code>MoveFileA</code>、<code>DeleteFileA</code>、
+        <code>FindFirstFileA</code>、<code>GetTempPathA</code>。
+      </li>
+      <li>
+        <strong>注册表与服务</strong>：<code>RegCreateKeyExA</code>、
+        <code>RegSetValueExA</code>、<code>RegQueryValueExA</code>、
+        <code>OpenSCManagerA</code>。
+      </li>
+      <li>
+        <strong>其他</strong>：<code>OpenMutexA</code> / <code>CreateMutexA</code>（单实例）、
+        <code>SetWindowsHookExA</code>（出现在 DLL 侧）。
+      </li>
+    </ul>
+    <p>
+      这里有一个容易被误判的点：主程序导入表里<strong>没有</strong>
+      <code>VirtualAllocEx</code>、<code>WriteProcessMemory</code>、
+      <code>CreateRemoteThread</code>。也就是说，它所谓的 “Injecting” 并不是
+      远程线程注入，而是<em>文件/容器替换</em>——把恶意文档或 exe 投放到目标目录，
+      再借助 Office 或用户双击启动。这个区分很重要，直接影响检测规则怎么写。
+    </p>
+  </section>
+
+  <section class="post-section">
+    <h2>三、投放链：宏文档是第一层入口</h2>
+    <p>
+      内嵌 XLSM 的宏工程里能看到一条相当完整的下载-落盘-启动链：
+    </p>
+    <ol>
+      <li>
+        修改 <code>HKCU\Software\Microsoft\Office\Word\Security\VBAWarnings</code>，
+        降低 Office 的宏安全提示。
+      </li>
+      <li>
+        用 <code>WinHttp.WinHttpRequest.5.1</code> 发起请求，UA 伪造成
+        <code>Mozilla/4.0 (compatible; MSIE 7.0; Windows NT 6.0)</code>，
+        下载 <code>Synaptics.rar</code>。
+      </li>
+      <li>
+        通过 <code>ADODB.Stream</code> 把内容写到多个位置：
+        <code>%ALLUSERSPROFILE%\Synaptics\Synaptics.exe</code>、
+        <code>%WINDIR%\System32\Synaptics\Synaptics.exe</code>、
+        <code>%TEMP%\~$cache1.exe</code>。
+      </li>
+      <li>
+        用 <code>WScript.Shell</code> 启动载荷。
+      </li>
+    </ol>
+    <p>
+      这条链的设计意图很清楚：<strong>宏负责「进门」，主程序负责「驻留」</strong>。
+      即使主程序被删除，只要宏文档还在、下载源还活着，攻击者就能重新投放。
+      三个落盘位置也各有用途：<code>%TEMP%</code> 用于临时执行，
+      <code>%ALLUSERSPROFILE%</code> 与 <code>System32</code> 下的目录则用于长期驻留与伪装。
+    </p>
+    <p>
+      值得注意的是 <code>~$cache1.exe</code> 这个命名。它模仿 Office 的临时文件
+      （正常 Office 临时文件通常以 <code>~$</code> 开头），在资源管理器中容易被当成
+      「打开文档后留下的缓存」而忽略。这是典型的<em>命名伪装</em>，不是技术漏洞。
+    </p>
+  </section>
+
+  <section class="post-section">
+    <h2>四、安装与持久化：Run 键只是其中一环</h2>
+    <p>
+      主程序启动后的主流程大致如下（地址来自静态反汇编）：
+    </p>
+    <ul>
+      <li><code>0x498684</code>：读取配置，定位安装目录 <code>%APPDATA%\Synaptics</code>。</li>
+      <li><code>0x498f04</code>：初始化配置对象，读取 <code>cachex.ini</code>，解密 <code>SYSADRESS</code>。</li>
+      <li><code>0x498b40</code>：互斥体/单实例检查，避免同一主机重复运行。</li>
+      <li><code>0x49a098</code>：初始化 USB、目录监控、键盘钩子、自动邮件等功能模块。</li>
+      <li><code>0x499fac</code>：写入注册表 Run 键，实现开机自启。</li>
+    </ul>
+    <p>
+      持久化并不只有 Run 键。静态字符串与代码路径显示，它还会处理
+      <code>autorun.inf</code>（<code>[autorun]</code>、<code>Open=</code>、
+      <code>ShellExecute=</code>），用于 U 盘传播；同时具备 USB Hooks、
+      Drive Watcher、Directory Watcher 等监控逻辑。这意味着：
+      <strong>只删注册表 Run 键，并不能让样本彻底失去重启能力</strong>。
+    </p>
+    <p>
+      单实例互斥体的存在也说明它不是「一次性投毒」的小工具，而是按照长期驻留的
+      远控产品在设计：同一台机器只允许一个实例，避免多个副本互相干扰。
+    </p>
+  </section>
+
+  <section class="post-section">
+    <h2>五、配置系统与加密：只有 C2 地址被特殊照顾</h2>
+    <p>
+      样本的配置文件名是 <code>cachex.ini</code>，包含
+      <code>[SERVER]</code>、<code>[DOWNLOAD]</code>、<code>[GMAIL]</code>、
+      <code>[ACTIVE]</code> 等节。配置键覆盖 C2 地址、端口、超时、三个下载源、
+      邮箱凭据、自动更新、键盘钩子开关等，几乎是一个「远控控制面板」的配置清单。
+    </p>
+
+    <h3>5.1 Base64 + PRNG-XOR</h3>
+    <p>
+      绝大多数配置项以明文存储，只有 <code>SYSADRESS</code> 做了加密。
+      解密逻辑位于 <code>0x494a8c</code>，唯一调用点在 <code>0x498f86</code>，
+      密钥以 <code>mov dx, 0x1927</code> 传入。存储格式是
+      <strong><code>Base64( PRNG-XOR(明文) )</code></strong>，核心循环可以还原为：
+    </p>
+    <pre class="post-code"><code>state = 0x1927
+for c in cipher_bytes:
+    plain = c XOR (state &gt;&gt; 8)
+    state = ((state + c) * 0xCE6D + 0x58BF) &amp; 0xFFFF</code></pre>
+    <p>
+      这不是强加密，甚至算不上现代意义上的加密：没有认证、没有随机 IV、
+      状态空间只有 16 位。它的作用不是对抗专业分析，而是<em>防止配置被直接
+      strings 出来</em>，顺便让自动化沙箱的静态提取失效。对防守方来说，
+      只要拿到 <code>cachex.ini</code>，就可以按上面的循环还原真实 C2。
+    </p>
+    <p>
+      相关子函数也能对应上：<code>0x49497c</code> 做 Base64 解码，
+      <code>0x494848</code> 把 6-bit 字符映射为标准字母表，
+      <code>0x494a18</code> 执行上述 PRNG-XOR 循环。
+    </p>
+
+    <h3>5.2 配置键表（节选）</h3>
+    <table class="post-table">
+      <thead>
+        <tr><th>Section</th><th>Key</th><th>默认值 / 说明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>SERVER</td><td>IP1 / IP2 / IP3</td><td><code>xred.mooo.com</code> / freedns API / <code>xred.mooo.com</code></td></tr>
+        <tr><td>SERVER</td><td>PORT</td><td><code>1199</code></td></tr>
+        <tr><td>SERVER</td><td>CTIME / CTIMEOUT</td><td><code>600</code> / <code>10</code></td></tr>
+        <tr><td>DOWNLOAD</td><td>INIURL1/2/3</td><td>Google Docs / Dropbox / <code>xred.site50.net</code></td></tr>
+        <tr><td>DOWNLOAD</td><td>EXEURL1/2/3</td><td>同上，指向 <code>Synaptics.rar</code></td></tr>
+        <tr><td>DOWNLOAD</td><td>SSLURL1/2/3</td><td>同上，指向 <code>SSLLibrary.dll</code></td></tr>
+        <tr><td>GMAIL</td><td>USERNAME / PASSWORD / SENDMAIL</td><td>外发邮箱凭据与收件人</td></tr>
+        <tr><td>ACTIVE</td><td>FIRSTINJ / AUTOUPDATE / AUTOUPDATETIME</td><td><code>-1</code> / <code>ACTIVE</code> / <code>3600</code></td></tr>
+        <tr><td>ACTIVE</td><td>USBHOOK / DIRWATCHER / KEYBOARDHOOK</td><td>各监控模块开关</td></tr>
+        <tr><td>ACTIVE</td><td>AUTOMAIL / AUTOMAILTIME</td><td>自动邮件与发送间隔（默认 1800 秒）</td></tr>
+      </tbody>
+    </table>
+    <p>
+      进程内的配置对象位于 <code>0x49f150</code>，字段按上表顺序从
+      <code>+0x00</code> 开始填充。这种「结构体 + 固定偏移」的写法在 Delphi
+      远控里很常见，也给逆向提供了稳定的锚点。
+    </p>
+  </section>
+
+  <section class="post-section">
+    <h2>六、C2 协议：明文、无认证、像聊天一样简单</h2>
+    <p>
+      样本使用 <strong>Indy 9.00.10 的 <code>TIdTCPClient</code></strong>
+      （字符串表中可见 <code>TIdTCPClient</code>、<code>Indy 9.00.10</code>、
+      <code>WS2_32.DLL</code>），因此没有 <code>ws2_32</code> 的静态导入。
+      连接参数来自配置：Host 取 <code>SERVER/IP1</code>，Port 默认
+      <strong>1199</strong>，超时取 <code>CTIME/CTIMEOUT</code>。
+      如果服务器串里包含 <code>afraid.org/api</code>，它会先走 freedns 动态 DNS
+      解析出 IP，再建立连接。
+    </p>
+    <p>
+      协议本身非常原始：<strong>命令与响应都是 <code>\r\n</code> 分隔的明文文本</strong>，
+      文件与截图以原始字节流跟在文本行之后。没有 TLS，没有会话密钥，
+      没有挑战-响应认证。从防守角度看，这是好消息——网关、IDS、甚至
+      <code>netstat</code> 与包捕获都能直接看到特征。
+    </p>
+
+    <h3>6.1 上线握手：一行 6 个字段</h3>
+    <p>
+      连接成功后，样本立即 <code>WriteLn</code> 一条以 <code>|</code> 分隔的登录行。
+      静态分析已把 6 个字段全部还原：
+    </p>
+    <pre class="post-code"><code>用户名 | 计算机名 | 本机IP列表(逗号分隔) | Windows版本 | config[EXEVSNX] | MAC地址</code></pre>
+    <table class="post-table">
+      <thead>
+        <tr><th>字段</th><th>取值方式</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>用户名</td><td><code>GetUserNameA</code></td></tr>
+        <tr><td>计算机名</td><td><code>GetComputerNameA</code></td></tr>
+        <tr><td>IP 列表</td><td><code>WSAStartup</code> + <code>gethostname</code> + <code>gethostbyname</code> + <code>inet_ntoa</code>，逗号拼接</td></tr>
+        <tr><td>Windows 版本</td><td>读 Win32 版本全局变量，映射为 <code>Windows 7</code> / <code>95</code> 等</td></tr>
+        <tr><td>配置数值</td><td><code>IntToStr(config["EXEVSNX"])</code>，键名来自 <code>0x49d6bc</code></td></tr>
+        <tr><td>MAC 地址</td><td>通过 netapi32 的 <code>Netbios</code> NCB 枚举网卡，格式 <code>00-11-22-...</code></td></tr>
+      </tbody>
+    </table>
+    <p>
+      握手完成后进入命令循环（<code>0x495782</code> → 调度器 <code>0x495bd4</code>），
+      默认命令是 <code>CheckMe</code>，相当于心跳。整条链路的日志前缀是
+      <code>XRed57 &gt; </code>，这也是家族识别最稳定的字符串之一。
+    </p>
+  </section>
+
+  <section class="post-section">
+    <h2>七、远程控制能力：不只是「窃密器」</h2>
+    <p>
+      命令调度器按文本命令分发，已还原的能力如下：
+    </p>
+    <table class="post-table">
+      <thead>
+        <tr><th>命令</th><th>处理函数</th><th>能力</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>CheckMe</code></td><td>—</td><td>默认命令 / 心跳</td></tr>
+        <tr><td><code>GetCMDAccess</code></td><td><code>0x495dd0</code></td><td>远程命令执行：拼 <code>cmd.exe /C &lt;cmd&gt;</code>，用 <code>CreateProcessA</code> 执行并回传 stdout</td></tr>
+        <tr><td><code>GetScreenImage</code></td><td><code>0x495f14</code></td><td>屏幕截图，编码后以流回传</td></tr>
+        <tr><td><code>ListDisk</code></td><td><code>0x495fdc</code></td><td>枚举磁盘 / 分区</td></tr>
+        <tr><td><code>ListDir</code></td><td><code>0x4960c8</code></td><td>目录浏览，支持 <code>Desktop</code>、<code>User</code> 快捷入口</td></tr>
+        <tr><td><code>DownloadFile</code></td><td><code>0x496254</code></td><td>双向：本地存在则外传，否则从 URL 下载；<code>Multi</code> 为批量模式</td></tr>
+        <tr><td><code>DeleteFile</code></td><td><code>0x496400</code></td><td>删除文件；<code>Hard</code> 参数走覆写后删除的安全擦除</td></tr>
+      </tbody>
+    </table>
+    <p>
+      响应格式统一：先 <code>WriteLn</code> 文本（大小、状态、列表），
+      再 <code>WriteStream</code> 发送原始数据，最后 flush。
+      这意味着攻击者可以在一个连接里完成「看目录 → 下载文件 → 执行命令 →
+      删痕迹」的完整操作链，而不需要额外的木马组件。
+    </p>
+    <p>
+      因此，把它归类为「远控后门」而不是「信息窃取器」更准确。
+      窃密只是它的能力之一，<strong>任意命令执行</strong>才是危害上限：
+      它可以把受害主机变成跳板、横向移动的落脚点，或者部署勒索软件的入口。
+    </p>
+  </section>
+
+  <section class="post-section">
+    <h2>八、键盘钩子：一个 14 KB 的 DLL，两个全局钩子</h2>
+    <p>
+      内嵌的 <code>RCDATA 1055</code> 会被释放为 <code>SSLLibrary.ddl</code>。
+      注意这个扩展名：代码里把 <code>.dll</code> 误写成了 <code>.ddl</code>，
+      这是该家族的一个稳定笔误，也是很好的检测特征——正常软件几乎不会用
+      <code>.ddl</code> 作为动态库后缀。
+    </p>
+
+    <h3>8.1 DLL 侧</h3>
+    <p>
+      DLL 只导出两个函数：<code>HookOn</code>（<code>0x403680</code>）与
+      <code>HookOff</code>（<code>0x4036b8</code>）。<code>HookOn</code>
+      安装两个全局钩子：
+    </p>
+    <table class="post-table">
+      <thead>
+        <tr><th>Hook</th><th>类型</th><th>回调</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>WH_KEYBOARD</code></td><td>2</td><td><code>0x403540</code></td></tr>
+        <tr><td><code>WH_CBT</code></td><td>5</td><td><code>0x4035e0</code></td></tr>
+      </tbody>
+    </table>
+    <p>
+      两个回调都通过共享内存把事件转发给主程序，核心逻辑可以概括为：
+    </p>
+    <pre class="post-code"><code>hMap = OpenFileMappingA(FILE_MAP_READ, FALSE, "ElReceptor")
+p    = MapViewOfFile(hMap, FILE_MAP_READ, 0, 0, 4)
+hwnd = *(DWORD*)p
+PostMessageA(hwnd, 0x1600, wParam, lParam)   // 键盘
+PostMessageA(hwnd, 0x1700, wParam, lParam)   // WH_CBT nCode=5
+CallNextHookEx(...)                          // 继续传递，保持隐蔽</code></pre>
+    <p>
+      共享内存名 <code>ElReceptor</code>（西班牙语「接收器」）存放主程序窗口句柄。
+      键盘回调只在 <code>nCode==0</code>（<code>HC_ACTION</code>）时转发，
+      <code>wParam</code> 是虚拟键码，<code>lParam</code> 是按键数据；
+      CBT 回调只在 <code>nCode==5</code>（窗口激活）时转发，用于记录前台窗口切换。
+      <code>CallNextHookEx</code> 的存在说明它刻意不破坏正常的钩子链，
+      以降低被用户察觉的概率。
+    </p>
+
+    <h3>8.2 主程序侧</h3>
+    <p>
+      主程序在窗体消息表里绑定了两个自定义消息：
+      <code>0x1600</code> 进入键盘解码 <code>0x47689c</code>，
+      <code>0x1700</code> 进入前台窗口标题处理 <code>0x4769ac</code>。
+      键盘解码使用：
+    </p>
+    <pre class="post-code"><code>hkl   = GetKeyboardLayout(0)
+GetKeyboardState(keyState[256])
+scan  = MapVirtualKeyExA(vk, 2, hkl)
+n     = ToAsciiEx(vk, scan, keyState, &amp;ch, 0, hkl)</code></pre>
+    <p>
+      能翻译出字符的按键追加字符；特殊键走 <code>0x476a9c</code> 的跳转表，
+      转成 <code>[Backspace]</code>、<code>[Tab]</code>、<code>[Enter]</code>、
+      <code>[Shift]</code>、<code>[Ctrl]</code>、<code>[Alt]</code>、方向键、
+      F1–F12 等文本。前台窗口变化时，用 <code>GetWindowTextA</code> 取标题，
+      追加 <code>Active -&gt; &lt;标题&gt;</code>，这样日志就能还原「谁在什么窗口里输入了什么」。
+    </p>
+    <p>
+      日志落盘在 <code>%LOCALAPPDATA%\WinSl\</code>，文件名以 <code>L</code> 开头。
+      每条记录同时追加到内存列表，供自动邮件与文件外传模块消费。
+      这意味着即使 C2 不在线，键盘记录仍会持续积累并可能通过邮件外发。
+    </p>
+    <p>
+      检测上有一个很硬的指标：<strong>任何进程加载 <code>SSLLibrary.ddl</code></strong>
+      都说明全局钩子已经生效，可用 <code>tasklist /m SSLLibrary.ddl</code> 快速确认。
+      共享内存 <code>ElReceptor</code> 则是第二个独立证据。
+    </p>
+  </section>
+
+  <section class="post-section">
+    <h2>九、自动更新：三源回退、自我提权、成套替换</h2>
+    <p>
+      样本启动后会 <code>Sleep(60000)</code>，然后检查联网状态，依次尝试三个
+      <code>INIURL</code>（Google Docs / Dropbox / <code>xred.site50.net</code>）
+      下载 <code>SUpdate.ini</code>。任一成功即停止，这是典型的「多源回退」设计：
+      单个托管平台被封不会立即断掉更新链。
+    </p>
+    <p>
+      <code>SUpdate.ini</code> 的 <code>[CS]</code> 节包含三个关键字段：
+    </p>
+    <ul>
+      <li><code>VER</code>：新版本号，与本地 <code>config[EXEVSNX]</code> 比较。</li>
+      <li><code>PORT</code>：新 C2 端口，<code>StrToInt</code> 后热更新连接参数。</li>
+      <li><code>EXEURL1/2/3</code>：新载荷下载地址，同样三源。</li>
+    </ul>
+    <p>
+      版本不高于本地时，记录土耳其语日志 <code>Güncelleme Bulunamadı</code>
+      （未发现更新）；版本更高时记录 <code>Yeni Sürüm İndiriliyor...</code>
+      （正在下载新版本）。这些土语字符串是分析者判断作者背景与家族归属的线索之一，
+      但也可能是故意留下的误导。
+    </p>
+    <p>
+      下载器 <code>0x4742bc</code> 使用 wininet 的
+      <code>InternetOpenUrlA</code> + <code>InternetReadFile</code>，
+      按 <code>http://</code> / <code>https://</code> 前缀选择协议。
+      新版本落地为 <strong><code>InjUpdate.exe</code></strong>，由
+      <code>0x473490</code> 通过 <code>ShellExecuteEx</code> + <code>runas</code>
+      提权启动（<code>0x473574</code> 即字符串 <code>"runas"</code>）。
+      应用阶段 <code>0x4774a8</code> / <code>0x477940</code> 按组件逐个替换，
+      日志前缀包括 <code>Completed -&gt; </code>、<code>Vrs Updated -&gt; </code>、
+      <code>Injected Canceled-&gt; </code>。替换对象由后缀常量
+      <code>.exe</code>、<code>.ico</code> 与路径分隔符拼成，说明主程序、
+      图标等组件是成套更新的。
+    </p>
+    <p>
+      投放阶段 <code>0x4983c0</code> 会针对
+      <code>%WINDIR%\System32\Synaptics\</code> 与
+      <code>%ALLUSERSPROFILE%\Synaptics\</code> 下的目标逐个下载 <code>.exe</code>，
+      并记录 <code>Injecting -&gt; &lt;名称&gt;</code> + <code>.xlsx</code>。
+      载荷最终以 <code>.xlsx</code> 后缀伪装，与内嵌 XLSM 投放器形成呼应。
+      再次强调：主程序没有远程线程注入 API，这里的 “Injecting” 是文件/容器替换。
+    </p>
+  </section>
+
+  <section class="post-section">
+    <h2>十、SMTP 邮件外传：C2 离线也能持续窃密</h2>
+    <p>
+      自动邮件模块由 <code>AUTOMAIL</code> / <code>AUTOMAILTIME</code> 控制，
+      默认每 1800 秒触发一次。连接目标是
+      <strong><code>smtp.gmail.com:465</code></strong>（SMTPS），
+      凭据取自 <code>cachex.ini</code> 的 <code>[GMAIL] USERNAME / PASSWORD</code>，
+      收件人取 <code>[GMAIL] SENDMAIL</code>。
+    </p>
+    <p>
+      邮件主题由 <code>0x4974b0</code> / <code>0x4974c4</code> 拼接：
+    </p>
+    <pre class="post-code"><code>XRed57 &gt; &lt;计算机名&gt; : &lt;MAC地址&gt;</code></pre>
+    <p>
+      正文以 <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;  SYSTEM LOG  &gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>
+      开头，后面跟键盘记录列表；附件是屏幕截图，文件名为
+      <code>&lt;临时目录&gt;\&lt;名称&gt;.jpg</code>。发送调用链为
+      <code>0x494d10</code>（连接）→ <code>0x494eb8</code>（主题/头部）→
+      <code>0x494f84</code>（添加附件）→ <code>0x49546c</code>（Send），
+      日志里能看到 <code>Mail Sending...</code> / <code>Mail Sended</code>。
+    </p>
+    <p>
+      这条通道的危害在于<strong>不依赖 C2 在线</strong>。即使控制端域名被
+      黑洞、1199 端口被封，样本仍可能每半小时把键盘记录与截图发往邮箱。
+      对防守方来说，邮件网关的异常直连 <code>smtp.gmail.com:465/587</code>
+      与特定主题前缀，是与网络层 IOC 同等重要的检测面。
+    </p>
+  </section>
+
+  <section class="post-section">
+    <h2>十一、检测、IOC 与 ATT&amp;CK 映射</h2>
+    <p>
+      这次分析同时产出了 5 条 YARA 规则与 5 条 Sigma 规则，思路都是
+      <strong>抓家族特征而不是单哈希</strong>，以便覆盖变种。YARA 规则分别覆盖
+      主载荷、钩子 DLL、XLSM 容器、VBA 宏体和 <code>SUpdate.ini</code>；
+      Sigma 规则覆盖 Run 键持久化、落地文件、1199 外联、<code>cmd.exe</code>
+      子进程与 <code>InjUpdate.exe</code> 更新链。
+    </p>
+
+    <h3>11.1 核心 IOC</h3>
+    <table class="post-table">
+      <thead>
+        <tr><th>类型</th><th>值</th><th>说明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>域名</td><td><code>xred.mooo.com</code></td><td>C2 / 动态 DNS</td></tr>
+        <tr><td>域名</td><td><code>xred.site50.net</code></td><td>更新与载荷托管</td></tr>
+        <tr><td>端口</td><td><code>1199/tcp</code></td><td>默认 C2 端口，可被更新修改</td></tr>
+        <tr><td>URL</td><td><code>freedns.afraid.org/api/?action=getdyndns&amp;sha=...</code></td><td>动态 DNS 解析</td></tr>
+        <tr><td>URL</td><td><code>xred.site50.net/syn/SUpdate.ini</code> 等三件套</td><td>配置 / 载荷 / 钩子 DLL</td></tr>
+        <tr><td>邮箱</td><td><code>xredline1@gmail.com</code> 等</td><td>外传收件人（可能为盗用/一次性账号）</td></tr>
+        <tr><td>注册表</td><td><code>HKCU\...\Run\Synaptics</code></td><td>开机自启</td></tr>
+        <tr><td>注册表</td><td><code>HKCU\...\Word\Security\VBAWarnings</code></td><td>宏安全降级</td></tr>
+        <tr><td>文件</td><td><code>%APPDATA%\Synaptics\Synaptics.exe</code></td><td>安装体</td></tr>
+        <tr><td>文件</td><td><code>%APPDATA%\Synaptics\cachex.ini</code></td><td>配置</td></tr>
+        <tr><td>文件</td><td><code>%APPDATA%\Synaptics\SSLLibrary.ddl</code></td><td>键盘钩子 DLL（家族笔误）</td></tr>
+        <tr><td>文件</td><td><code>%TEMP%\~$cache1.exe</code></td><td>临时释放</td></tr>
+        <tr><td>目录</td><td><code>%LOCALAPPDATA%\WinSl\</code></td><td>键盘记录落盘</td></tr>
+        <tr><td>文件</td><td><code>InjUpdate.exe</code> / <code>SUpdate.ini</code></td><td>更新残留</td></tr>
+        <tr><td>对象</td><td><code>ElReceptor</code></td><td>共享内存名（钩子 IPC）</td></tr>
+        <tr><td>字符串</td><td><code>XRed57 &gt; </code></td><td>家族日志前缀</td></tr>
+        <tr><td>字符串</td><td><code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;  SYSTEM LOG  &gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code></td><td>邮件正文分隔</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      一个来自实机的侧证：在浏览器中尝试打开 <code>xred.mooo.com</code> 时，
+      Microsoft Defender SmartScreen 直接弹出红色拦截页，提示
+      “此网站已被人举报不安全”。这说明该域名已经进入微软的威胁情报库，
+      不再是一个“未知域名”；对防守方来说，这类页面本身也可以作为
+      域名已被用于恶意活动的旁证。
+    </p>
+
+    <figure class="post-image">
+      <img src="assets/smartscreen-xred-mooo.jpg" alt="Microsoft Defender SmartScreen 拦截 xred.mooo.com" loading="lazy" />
+      <figcaption>Microsoft Defender SmartScreen 对 <code>xred.mooo.com</code> 的拦截提示（分析主机实机截图，2026-11-30）</figcaption>
+    </figure>
+
+    <h3>11.2 ATT&amp;CK 映射</h3>
+    <table class="post-table">
+      <thead>
+        <tr><th>战术</th><th>技术</th><th>样本对应</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>初始访问 / 执行</td><td>T1204.002 恶意文件</td><td>XLSM 宏文档投放</td></tr>
+        <tr><td>执行</td><td>T1059.003 Windows 命令 Shell</td><td><code>cmd.exe /C</code> 远程命令</td></tr>
+        <tr><td>持久化</td><td>T1547.001 注册表 Run 键</td><td><code>Run\Synaptics</code></td></tr>
+        <tr><td>防御规避</td><td>T1112 修改注册表</td><td><code>VBAWarnings</code> 降级</td></tr>
+        <tr><td>防御规避</td><td>T1036 伪装</td><td>伪造 Synaptics 驱动版本信息</td></tr>
+        <tr><td>防御规避</td><td>T1548.002 绕过 UAC</td><td><code>ShellExecuteEx</code> + <code>runas</code></td></tr>
+        <tr><td>凭据访问</td><td>T1056.001 键盘记录</td><td><code>WH_KEYBOARD</code> + <code>ToAsciiEx</code></td></tr>
+        <tr><td>收集</td><td>T1113 屏幕截图</td><td><code>GetScreenImage</code></td></tr>
+        <tr><td>收集</td><td>T1083 文件与目录发现</td><td><code>ListDisk</code> / <code>ListDir</code></td></tr>
+        <tr><td>命令与控制</td><td>T1095 非应用层协议</td><td>1199 端口明文行协议</td></tr>
+        <tr><td>命令与控制</td><td>T1105 工具传输</td><td><code>DownloadFile</code> 双向传输</td></tr>
+        <tr><td>数据外传</td><td>T1041 / T1048</td><td>C2 回传 + SMTP 邮件外传</td></tr>
+        <tr><td>影响</td><td>T1485 数据销毁</td><td><code>DeleteFile Hard</code> 覆写删除</td></tr>
+      </tbody>
+    </table>
+
+    <h3>11.3 快速排查命令</h3>
+    <p>
+      以下命令用于在已感染主机上确认 IOC，不涉及运行样本本身：
+    </p>
+    <pre class="post-code"><code># 1) 是否有进程加载钩子 DLL（最硬的指标）
+tasklist /m SSLLibrary.ddl
+
+# 2) 是否有 1199 外联
+netstat -ano | findstr ":1199"
+
+# 3) 自启动项
+reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+
+# 4) 落地目录
+dir "%APPDATA%\Synaptics" "%ALLUSERSPROFILE%\Synaptics" "%WINDIR%\System32\Synaptics"</code></pre>
+    <p>
+      在 Linux/应急盘侧，可以用 YARA 对挂载的 Windows 分区做批量扫描。
+      如果发现 <code>cachex.ini</code>，优先保留作为取证材料，再按第五节
+      的 PRNG-XOR 逻辑还原真实 C2 地址。
+    </p>
+  </section>
+
+  <section class="post-section">
+    <h2>十二、主机处置建议</h2>
+    <p>
+      这个家族的关键点是「多组件、可自更新」。只删主程序往往不够，
+      残留的钩子 DLL、更新器或宏文档可能把它重新拉起来。建议按以下顺序处置：
+    </p>
+    <ol>
+      <li>
+        <strong>先断网、先取证</strong>。保留内存/磁盘镜像，导出
+        <code>cachex.ini</code>、<code>WinSl</code> 日志、Run 键与浏览器凭据状态。
+      </li>
+      <li>
+        <strong>结束进程</strong>：<code>Synaptics.exe</code>、
+        <code>InjUpdate.exe</code>、<code>~$cache1.exe</code>。
+        先结束主程序（钩子宿主与共享内存创建者），再处理 DLL。
+      </li>
+      <li>
+        <strong>备份后删除持久化</strong>：Run 键值、启动目录快捷方式、
+        服务、计划任务、<code>autorun.inf</code> 中的恶意 <code>open=</code>。
+      </li>
+      <li>
+        <strong>隔离文件与目录</strong>：<code>%APPDATA%\Synaptics</code>、
+        <code>%ALLUSERSPROFILE%\Synaptics</code>、
+        <code>%WINDIR%\System32\Synaptics</code>、
+        <code>%LOCALAPPDATA%\WinSl</code>、<code>InjUpdate.exe</code>、
+        <code>SUpdate.ini</code>。
+      </li>
+      <li>
+        <strong>复位 Office 宏安全</strong>：删除
+        <code>VBAWarnings</code> 值，恢复默认策略；检查是否还有其他被篡改的
+        Office 安全键。
+      </li>
+      <li>
+        <strong>重置凭据</strong>：该样本具备键盘记录、截图、文件外传能力，
+        感染机上的邮箱、浏览器、VPN、校园网账号口令应全部重置。
+      </li>
+      <li>
+        <strong>复查</strong>：重启后再次确认无 <code>SSLLibrary.ddl</code> 模块、
+        无 1199 外联、无相关目录复活。
+      </li>
+    </ol>
+    <p>
+      批量环境建议先用扫描模式收集
+      <code>%ProgramData%\XRedCleaner\xred-findings.csv</code>，
+      确认感染面与误报率后，再分批执行隔离清除。U 盘与离线机不要从被感染盘符
+      直接运行工具，应先拷贝到本地可信介质。
+    </p>
+
+    <h3>12.1 随文附带的专杀脚本</h3>
+    <p>
+      本文附带了该家族的专杀程序，可进行下载。为了确保安全与防止滥用，小栈将不会提供病毒样本：
+    </p>
+    <ul>
+      <li><a href="assets/XRedCleaner.ps1" download>XRedCleaner.ps1</a>：主脚本，默认只扫描，<code>-Clean</code> 才清除；</li>
+      <li><a href="assets/Run.cmd" download>Run.cmd</a>：双击入口，参数会透传给 PowerShell 脚本；</li>
+      <li><a href="assets/signatures.txt" download>signatures.txt</a>：可选外部哈希/扫描路径，发现变种时直接追加。</li>
+    </ul>
+    <p>
+      用法：把三个文件放在同一目录，右键以管理员身份运行 <code>Run.cmd</code>；
+      先不加参数跑一轮扫描，确认 <code>xred-findings.csv</code> 后再执行
+      <code>Run.cmd -Clean</code>。清除动作是<strong>移动到隔离区</strong>而非直接删除，
+      注册表项也会先 <code>reg export</code> 备份，便于回滚。
+    </p>
+    <pre class="post-code"><code># 默认只扫描
+Run.cmd
+
+# 扫描并隔离清除
+Run.cmd -Clean
+
+# 全盘扫描（较慢）
+Run.cmd -Clean -FullScan</code></pre>
+    <p>
+      当前 <code>XRedCleaner.ps1</code> 的 SHA-256 为
+      <code>b5416e0101db8c3ec2c8487c49a5a3ca506fa491cfbe98e37a65392e53db9a91</code>。
+      需要说明的是：原分析记录中的脚本在 <code>Test-OoxmlMacro</code> 函数定义前
+      误把注释与 <code>function</code> 写在同一行，导致该函数被整体注释；这里已修正
+      这个语法问题。同时脚本已保存为 <strong>UTF-8 with BOM</strong>，避免 Windows
+      PowerShell 5.1 把无 BOM 的 UTF-8 中文注释按 ANSI 解析，从而误报
+      “表达式或语句中包含意外的标记 <code>}</code>”。修正后的文件已分别用
+      Windows PowerShell 5.1 与 PowerShell 7.4 的语法解析器验证，均为
+      <code>PARSE OK</code>。
+    </p>
+    <p>
+      如果直接执行 <code>.ps1</code> 提示“在此系统上禁止运行脚本”，不要全局修改
+      ExecutionPolicy，改用 <code>Run.cmd</code>，或显式指定进程级策略：
+    </p>
+    <pre class="post-code"><code>powershell -NoProfile -ExecutionPolicy Bypass -File .\XRedCleaner.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\XRedCleaner.ps1 -Clean</code></pre>
+    <p>
+      若 <code>Get-ExecutionPolicy -List</code> 显示 <code>MachinePolicy</code> 受限，
+      命令行 <code>Bypass</code> 也无法覆盖，需要管理员放行或使用签名脚本。
+      <strong>脚本仍未在真实 Windows 环境完整回归测试</strong>，首次使用请在隔离虚拟机
+      中验证扫描与清除流程，不要在业务机上直接 <code>-Clean</code>。
+    </p>
+  </section>
+
+  <section class="post-section">
+    <h2>十三、分析边界与几点反思</h2>
+    <p>
+      这次分析严格限制在 <strong>L0 纯静态</strong>：样本没有运行，没有联网，
+      也没有上传到任何在线沙箱。因此以下内容仍是推断或待验证状态：
+    </p>
+    <ul>
+      <li>内嵌 DLL 在真实 Windows 环境下的钩子行为与兼容性；</li>
+      <li><code>cachex.ini</code> 中实际配置的解密结果（本次只有合成测试数据）；</li>
+      <li>VBA 宏的完整反编译与 Office 版本适配情况；</li>
+      <li>更新链在真实网络环境下的三源回退顺序与失败处理。</li>
+    </ul>
+    <p>
+      但即便只靠静态证据，也能得出足够明确的结论：这是一个<strong>功能完整、
+      仍在维护、具备自更新能力的远控后门</strong>，而不是一个靠混淆吓人的
+      一次性样本。它的技术并不「高级」——明文协议、16 位 PRNG、公开的
+      Indy 组件、明显的土耳其语日志——但工程完整度很高：投放、驻留、窃密、
+      外传、更新、清除对抗，每一环都有对应实现。
+    </p>
+    <p>
+      对防守方而言，这类样本的启示是：
+      <em>不要只盯着「有没有可疑 API」</em>。真正危险的动作可能藏在资源里、
+      藏在宏文档里、藏在一个看似正常的驱动版本信息背后。
+      把「文件从哪来、落在哪、和谁通信、能不能自我更新」串起来看，
+      比单点特征更可靠。
+    </p>
+    <p>
+      最后提醒：本文所有 IOC 与命令仅用于<strong>防御、检测与应急响应</strong>。
+      样本具有极强破坏性，请勿在非隔离环境运行、调试或双击。
+    </p>
+    <p>
+      出于安全与合规考虑，<strong>本文及本站不提供原始样本</strong>、内嵌钩子 DLL
+      或 XLSM 宏文件。文章只公开哈希、IOC、检测规则与防御工具；需要复现的研究者
+      应通过受控样本交换渠道获取，并仅在隔离环境中操作。
+    </p>
+  </section>
+
+  <footer class="post-footer">
+    <h3>参考资料与工具</h3>
+    <ul class="post-references">
+      <li>MITRE ATT&amp;CK 框架：<a href="https://attack.mitre.org/" target="_blank" rel="noopener">attack.mitre.org</a></li>
+      <li>YARA 官方文档：<a href="https://yara.readthedocs.io/" target="_blank" rel="noopener">yara.readthedocs.io</a></li>
+      <li>Sigma 规则规范：<a href="https://sigmahq.io/" target="_blank" rel="noopener">sigmahq.io</a></li>
+      <li>样本分析内部记录：<code>work/synaptics-2026/report.md</code>（纯静态，未执行）</li>
+      <li>检测规则：<code>yara/xred_v57.yar</code>、<code>sigma/xred_persistence.yml</code></li>
+      <li>处置工具：<a href="assets/XRedCleaner.ps1" download><code>assets/XRedCleaner.ps1</code></a>（默认只扫描，<code>-Clean</code> 才清除；同目录附 <code>Run.cmd</code> 与 <code>signatures.txt</code>）</li>
+    </ul>
+    <p class="post-copyright">本文为恶意样本静态分析记录，仅用于安全防御与应急响应。文中观点不代表任何机构立场；请勿将 IOC 用于攻击或骚扰。</p>
+  </footer>
+
+</article>
