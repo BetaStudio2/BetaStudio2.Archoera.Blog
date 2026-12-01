@@ -6,7 +6,7 @@
       <div class="decor-terminal">BetaStudio2 小栈
 ---
 node v22.14.0
-vue 3.4.0</div>
+vue 3.5.40</div>
       <div class="splash-terminal">
         <div class="splash-header">
           <span class="splash-title">BetaStudio2 小栈 — Boot Sequence</span>
@@ -27,35 +27,93 @@ vue 3.4.0</div>
     </div>
   </Transition>
 
-  <div class="blog-app">
-    <header class="blog-header">
-      <div class="header-inner">
-        <router-link to="/blog/" class="header-brand">
-          <span class="brand-icon">
-            <svg viewBox="0 0 32 32" width="24" height="24">
-              <rect width="32" height="32" rx="6" fill="#8b5cf6"/>
-              <path d="M8 7a1.5 1.5 0 00-1.5 1.5v18A1.5 1.5 0 008 28h16a1.5 1.5 0 001.5-1.5V12l-5-5H8z" fill="#fff" opacity=".95"/>
-              <path d="M21 7v5h5" fill="none" stroke="#8b5cf6" stroke-width="1.5" stroke-linejoin="round"/>
-              <rect x="11" y="16" width="10" height="1.5" rx=".75" fill="#8b5cf6" opacity=".4"/>
-              <rect x="11" y="20" width="7" height="1.5" rx=".75" fill="#8b5cf6" opacity=".4"/>
-              <rect x="11" y="24" width="8.5" height="1.5" rx=".75" fill="#8b5cf6" opacity=".4"/>
+  <div class="blog-app ak-scope ak-theme" :data-theme="theme">
+    <header class="site-header">
+      <div class="header-bar">
+        <router-link to="/blog/" class="brand">
+          <span class="brand-mark">
+            <svg viewBox="0 0 32 32" width="22" height="22" fill="none" aria-hidden="true">
+              <path d="M16 2.5 29.5 16 16 29.5 2.5 16Z" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M16 9 23 16l-7 7-7-7Z" fill="currentColor" opacity=".18"/>
+              <path d="M16 13.2 18.8 16 16 18.8 13.2 16Z" fill="currentColor"/>
             </svg>
           </span>
-          <span class="brand-text">BetaStudio2 小栈</span>
+          <span class="brand-copy">
+            <span class="brand-name">BetaStudio2</span>
+            <span class="brand-sub">PRIVATE ARCHIVE · 小栈</span>
+          </span>
         </router-link>
-        <nav class="header-nav">
-          <router-link to="/blog/" class="nav-link" active-class="nav-active" :exact="true">{{ $t('blog.home') }}</router-link>
-          <router-link to="#" class="nav-link" @click.prevent="scrollToCategories">{{ $t('blog.navCategories') }}</router-link>
-          <router-link to="#" class="nav-link" @click.prevent="scrollToAbout">{{ $t('blog.navAbout') }}</router-link>
-          <button class="nav-icon-btn" :aria-label="$t('blog.search')" @click="focusSearch">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+
+        <nav class="header-nav" aria-label="Primary">
+          <router-link
+            to="/blog/"
+            class="nav-tab"
+            :class="{ 'is-active': route.name === 'blog-home' }"
+          >
+            <span class="nav-cn">{{ $t('blog.home') }}</span>
+            <span class="nav-en">HOME</span>
+          </router-link>
+          <button class="nav-tab" type="button" @click="scrollToCategories">
+            <span class="nav-cn">{{ $t('blog.navCategories') }}</span>
+            <span class="nav-en">ARCHIVE</span>
           </button>
-          <a href="https://github.com/BetaStudio2" target="_blank" class="nav-link external nav-github" rel="noopener">
-            GitHub
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17l9.2-9.2M17 17V7H7"/></svg>
-          </a>
+          <button class="nav-tab" type="button" @click="scrollToAbout">
+            <span class="nav-cn">{{ $t('blog.navAbout') }}</span>
+            <span class="nav-en">PROFILE</span>
+          </button>
         </nav>
+
+        <div class="header-actions">
+          <button class="header-search" type="button" :aria-label="$t('blog.commandSearch')" @click="openPalette">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+            <span class="search-label">{{ $t('blog.searchShort') }}</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+
+          <button
+            class="icon-btn"
+            type="button"
+            :class="{ 'is-active': theme === 'light' }"
+            :title="theme === 'dark' ? $t('blog.themeLight') : $t('blog.themeDark')"
+            :aria-label="theme === 'dark' ? $t('blog.themeLight') : $t('blog.themeDark')"
+            @click="toggleTheme"
+          >
+            <svg v-if="theme === 'dark'" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2.5 12h2M19.5 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/>
+            </svg>
+            <svg v-else viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M20.2 15.6A8.2 8.2 0 0 1 8.4 3.8 8.5 8.5 0 1 0 20.2 15.6Z"/>
+            </svg>
+          </button>
+
+          <a class="icon-btn github-btn" href="https://github.com/BetaStudio2" target="_blank" rel="noopener" aria-label="GitHub">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.79 23.4c.6.11.82-.26.82-.58v-2.23c-3.34.73-4.04-1.61-4.04-1.61-.54-1.39-1.33-1.76-1.33-1.76-1.09-.75.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5.99.1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.34-5.47-5.96 0-1.32.47-2.39 1.24-3.23-.13-.3-.54-1.53.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.65.25 2.88.12 3.18.77.84 1.23 1.91 1.23 3.23 0 4.63-2.8 5.65-5.48 5.95.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .3Z"/></svg>
+          </a>
+
+          <button class="icon-btn menu-btn" type="button" :aria-label="$t('blog.openMenu')" @click="drawerOpen = true">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+          </button>
+        </div>
       </div>
+
+      <div class="header-status">
+        <div class="header-status-inner">
+          <div class="status-left">
+            <span class="status-item"><i class="status-led"></i>{{ $t('blog.statusOnline') }}</span>
+            <span class="status-sep"></span>
+            <span class="status-item">ARCHIVE / B2</span>
+            <span class="status-sep"></span>
+            <span class="status-item">VUE 3.5 · VITE</span>
+          </div>
+          <span class="status-mid">{{ $t('blog.statusMid') }}</span>
+          <div class="status-right">
+            <span class="status-item">{{ clock }}</span>
+            <span class="status-sep"></span>
+            <span class="status-item"><i class="status-led is-cyan"></i>LOCAL</span>
+          </div>
+        </div>
+      </div>
+
       <div class="header-progress"><div class="header-progress-bar" ref="progressBarRef"></div></div>
     </header>
 
@@ -68,73 +126,356 @@ vue 3.4.0</div>
     </main>
 
     <Transition name="float-fade">
-      <button v-if="showBackTop" class="back-to-top" :aria-label="$t('blog.backToTop')" @click="scrollToTop">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      <button v-if="showBackTop" class="fab-top" type="button" :aria-label="$t('blog.backToTop')" @click="scrollToTop">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
       </button>
     </Transition>
 
-    <footer class="blog-footer">
+    <footer class="site-footer">
       <div class="footer-inner">
-        <div class="footer-top">
-          <div class="footer-brand">
-            <router-link to="/blog/" class="footer-brand-link">
-              <span class="footer-brand-icon">
-                <svg viewBox="0 0 32 32" width="22" height="22"><rect width="32" height="32" rx="6" fill="#8b5cf6"/><path d="M8 7a1.5 1.5 0 00-1.5 1.5v18A1.5 1.5 0 008 28h16a1.5 1.5 0 001.5-1.5V12l-5-5H8z" fill="#fff" opacity=".95"/><path d="M21 7v5h5" fill="none" stroke="#8b5cf6" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <div class="footer-grid">
+          <div class="footer-brand-block">
+            <router-link to="/blog/" class="footer-brand">
+              <span class="brand-mark">
+                <svg viewBox="0 0 32 32" width="20" height="20" fill="none" aria-hidden="true">
+                  <path d="M16 2.5 29.5 16 16 29.5 2.5 16Z" stroke="currentColor" stroke-width="1.4"/>
+                  <path d="M16 9 23 16l-7 7-7-7Z" fill="currentColor" opacity=".18"/>
+                  <path d="M16 13.2 18.8 16 16 18.8 13.2 16Z" fill="currentColor"/>
+                </svg>
               </span>
-              <span>BetaStudio2 小栈</span>
+              <span class="brand-copy">
+                <span class="brand-name">BetaStudio2</span>
+                <span class="brand-sub">PRIVATE ARCHIVE · 小栈</span>
+              </span>
             </router-link>
-            <p>{{ $t('blog.footerTagline') }}</p>
+            <p class="footer-tagline">{{ $t('blog.footerTagline') }}</p>
+            <span class="footer-code"><i></i>EST. 2024 / RHODES ARCHIVE</span>
           </div>
+
           <div class="footer-col">
             <h4>{{ $t('blog.footerNav') }}</h4>
             <router-link to="/blog/">{{ $t('blog.home') }}</router-link>
             <a href="#" @click.prevent="scrollToCategories">{{ $t('blog.navCategories') }}</a>
             <a href="#" @click.prevent="scrollToAbout">{{ $t('blog.navAbout') }}</a>
           </div>
+
           <div class="footer-col">
             <h4>{{ $t('blog.footerExplore') }}</h4>
-            <a href="https://github.com/BetaStudio2" target="_blank" rel="noopener">GitHub</a>
-            <a href="#" @click.prevent="focusSearch">{{ $t('blog.search') }}</a>
+            <a href="#" @click.prevent="openPalette">{{ $t('blog.searchShort') }}</a>
+            <a href="https://github.com/BetaStudio2" target="_blank" rel="noopener">GitHub ↗</a>
             <a href="#" @click.prevent="scrollToTop">{{ $t('blog.backToTop') }}</a>
+          </div>
+
+          <div class="footer-status-card">
+            <span class="blog-overline">SYSTEM STATUS</span>
+            <div class="footer-status-row"><span>ARCHIVE</span><strong class="footer-status-live">ONLINE</strong></div>
+            <div class="footer-status-row"><span>LOCAL TIME</span><strong>{{ clock }}</strong></div>
+            <div class="footer-status-row"><span>BUILD</span><strong>VUE / PRTS</strong></div>
           </div>
         </div>
         <div class="footer-bottom">
           <span>&copy; {{ new Date().getFullYear() }} BetaStudio2. {{ $t('blog.footerMadeWith') }}.</span>
-          <span class="footer-status"><i></i> All systems operational</span>
+          <span class="blog-mono">MATERIAL 3 × ARKNIGHTS UI</span>
         </div>
       </div>
     </footer>
   </div>
+
   <PerfCounter ref="perfRef" />
+
+  <!-- Mobile drawer -->
+  <Teleport to="body">
+    <Transition name="drawer-fade">
+      <div v-if="drawerOpen" class="mobile-scrim ak-theme" :data-theme="theme" @click="drawerOpen = false"></div>
+    </Transition>
+    <Transition name="drawer-slide">
+      <aside v-if="drawerOpen" class="mobile-drawer ak-scope ak-theme" :data-theme="theme" role="dialog" aria-modal="true">
+        <div class="drawer-head">
+          <span class="brand">
+            <span class="brand-mark">
+              <svg viewBox="0 0 32 32" width="20" height="20" fill="none" aria-hidden="true">
+                <path d="M16 2.5 29.5 16 16 29.5 2.5 16Z" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M16 13.2 18.8 16 16 18.8 13.2 16Z" fill="currentColor"/>
+              </svg>
+            </span>
+            <span class="brand-copy">
+              <span class="brand-name">BetaStudio2</span>
+              <span class="brand-sub">PRIVATE ARCHIVE</span>
+            </span>
+          </span>
+          <button class="icon-btn" type="button" :aria-label="$t('blog.closeMenu')" @click="drawerOpen = false">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+
+        <div class="drawer-section">
+          <span class="drawer-section-title">NAVIGATION</span>
+          <nav class="drawer-nav">
+            <router-link to="/blog/" :class="{ 'is-active': route.name === 'blog-home' }" @click="drawerOpen = false">
+              {{ $t('blog.home') }} <span class="nav-en">HOME</span>
+            </router-link>
+            <a href="#" @click.prevent="closeDrawerAnd(scrollToCategories)">
+              {{ $t('blog.navCategories') }} <span class="nav-en">ARCHIVE</span>
+            </a>
+            <a href="#" @click.prevent="closeDrawerAnd(scrollToAbout)">
+              {{ $t('blog.navAbout') }} <span class="nav-en">PROFILE</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="drawer-section">
+          <span class="drawer-section-title">ACTIONS</span>
+          <nav class="drawer-nav">
+            <button type="button" @click="closeDrawerAnd(openPalette)">
+              {{ $t('blog.commandSearch') }} <span class="nav-en">CTRL K</span>
+            </button>
+            <button type="button" @click="toggleTheme">
+              {{ theme === 'dark' ? $t('blog.themeLight') : $t('blog.themeDark') }}
+              <span class="nav-en">{{ theme === 'dark' ? 'ARCHIVE' : 'TERMINAL' }}</span>
+            </button>
+            <a href="https://github.com/BetaStudio2" target="_blank" rel="noopener">
+              GitHub <span class="nav-en">↗</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="drawer-foot">
+          <span class="blog-mono" style="font-size:9px;letter-spacing:.12em;color:var(--ak-fg-subtle);">B2 · PRIVATE ARCHIVE · {{ new Date().getFullYear() }}</span>
+        </div>
+      </aside>
+    </Transition>
+  </Teleport>
+
+  <!-- Command palette -->
+  <Teleport to="body">
+    <Transition name="palette-fade">
+      <div
+        v-if="paletteOpen"
+        class="command-overlay ak-scope ak-theme"
+        :data-theme="theme"
+        role="dialog"
+        aria-modal="true"
+        @click.self="closePalette"
+      >
+        <div class="command-panel">
+          <div class="command-head">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+            <input
+              ref="paletteInput"
+              v-model="paletteQuery"
+              type="text"
+              :placeholder="$t('blog.commandPlaceholder')"
+              @keydown="onPaletteKeydown"
+            />
+            <span class="command-esc">ESC</span>
+          </div>
+
+          <div class="command-body">
+            <div class="command-label">
+              <span>{{ paletteQuery ? $t('blog.commandResults') : $t('blog.commandRecent') }}</span>
+              <span>{{ paletteResults.length }} ENTRIES</span>
+            </div>
+
+            <div v-if="paletteLoading" class="command-loading">
+              <i></i>{{ $t('blog.commandLoading') }}
+            </div>
+
+            <template v-else>
+              <button
+                v-for="(item, index) in paletteResults"
+                :key="item.path"
+                type="button"
+                class="command-item"
+                :class="{ 'is-active': index === paletteActive }"
+                @mouseenter="paletteActive = index"
+                @click="openPaletteResult(item)"
+              >
+                <span class="command-index">{{ String(index + 1).padStart(2, '0') }}</span>
+                <span class="command-copy">
+                  <span class="command-title">{{ item.title }}</span>
+                  <span class="command-meta">
+                    <span>{{ topCategory(item) }}</span>
+                    <i class="dot"></i>
+                    <span>{{ formatDate(item.created) }}</span>
+                  </span>
+                </span>
+                <svg class="command-arrow" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </button>
+
+              <div v-if="!paletteResults.length" class="command-empty">
+                {{ $t('blog.commandEmpty') }}
+              </div>
+            </template>
+          </div>
+
+          <div class="command-foot">
+            <span><kbd>↑</kbd><kbd>↓</kbd>{{ $t('blog.commandNavigate') }}</span>
+            <span><kbd>↵</kbd>{{ $t('blog.commandOpen') }}</span>
+            <span>{{ $t('blog.commandCloseHint') }}</span>
+          </div>
+        </div>
+      </div>
+    </Transition>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
-import { ref, nextTick, onMounted, onUnmounted, watch } from 'vue'
+import '@fontsource-variable/oswald'
+import '@fontsource-variable/jetbrains-mono'
+import '@mooncellwiki/prts-design-css/tokens.css'
+import '@mooncellwiki/prts-design-css/scope.css'
+import '@mooncellwiki/prts-design-css/decor/index.css'
+import '@mooncellwiki/prts-design-css/forced-colors.css'
+import '@/blog/styles/ak-blog.scss'
+
+import { ref, computed, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PerfCounter from '@/perfcounter/PerfCounter.vue'
 import { asset } from '@/utils/siteMode'
+import { useBlogStore, type ArticleListItem } from '@/blog/stores/blog'
 
 const route = useRoute()
 const router = useRouter()
+const store = useBlogStore()
 const perfRef = ref<InstanceType<typeof PerfCounter> | null>(null)
 
-// Keyboard shortcut: Ctrl+Shift+P toggle PerfCounter
+/* ── Theme: terminal (dark) / archive (light) ── */
+type BlogTheme = 'dark' | 'light'
+const theme = ref<BlogTheme>('dark')
+
+function readTheme() {
+  try {
+    const saved = localStorage.getItem('beta-blog-theme')
+    if (saved === 'light' || saved === 'dark') theme.value = saved
+  } catch { /* ignore */ }
+}
+
+function toggleTheme() {
+  theme.value = theme.value === 'dark' ? 'light' : 'dark'
+}
+
+watch(theme, (value) => {
+  try { localStorage.setItem('beta-blog-theme', value) } catch { /* ignore */ }
+})
+
+/* ── Clock / status strip ── */
+const clock = ref('')
+let clockTimer: ReturnType<typeof setInterval> | null = null
+
+function tickClock() {
+  const now = new Date()
+  clock.value = now.toLocaleTimeString('en-GB', { hour12: false })
+}
+
+/* ── Keyboard shortcut: Ctrl+Shift+P toggle PerfCounter ── */
 function onKeyDown(e: KeyboardEvent) {
   if (e.ctrlKey && e.shiftKey && e.key === 'P') {
     e.preventDefault()
     perfRef.value?.toggle()
+    return
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault()
+    if (paletteOpen.value) closePalette()
+    else openPalette()
+    return
+  }
+  if (e.key === 'Escape') {
+    if (paletteOpen.value) closePalette()
+    if (drawerOpen.value) drawerOpen.value = false
   }
 }
+
 function onTogglePerf() { perfRef.value?.toggle() }
-onMounted(() => {
-  window.addEventListener('keydown', onKeyDown)
-  window.addEventListener('toggle-perfcounter', onTogglePerf)
-})
-onUnmounted(() => {
-  window.removeEventListener('keydown', onKeyDown)
-  window.removeEventListener('toggle-perfcounter', onTogglePerf)
+
+/* ── Mobile drawer ── */
+const drawerOpen = ref(false)
+
+function closeDrawerAnd(action: () => void) {
+  drawerOpen.value = false
+  nextTick(action)
+}
+
+/* ── Command palette ── */
+const paletteOpen = ref(false)
+const paletteQuery = ref('')
+const paletteActive = ref(0)
+const paletteInput = ref<HTMLInputElement | null>(null)
+const paletteLoading = ref(false)
+
+const allArticles = computed<ArticleListItem[]>(() => {
+  return [...store.flattenArticles()].sort((a, b) => {
+    if (!a.created) return 1
+    if (!b.created) return -1
+    return b.created.localeCompare(a.created)
+  })
 })
 
+const paletteResults = computed<ArticleListItem[]>(() => {
+  const q = paletteQuery.value.trim().toLowerCase()
+  let list = allArticles.value
+  if (q) {
+    list = list.filter(item =>
+      [item.title, item.description, item.category, ...(item.tags || [])]
+        .join(' ')
+        .toLowerCase()
+        .includes(q)
+    )
+  }
+  return list.slice(0, 8)
+})
+
+async function openPalette() {
+  paletteOpen.value = true
+  paletteQuery.value = ''
+  paletteActive.value = 0
+  await nextTick()
+  paletteInput.value?.focus()
+  if (!store.categories.length) {
+    paletteLoading.value = true
+    try { await store.fetchCategories() } catch { /* ignore */ } finally { paletteLoading.value = false }
+  }
+}
+
+function closePalette() {
+  paletteOpen.value = false
+  paletteQuery.value = ''
+}
+
+function onPaletteKeydown(e: KeyboardEvent) {
+  const count = paletteResults.value.length
+  if (e.key === 'ArrowDown') {
+    e.preventDefault()
+    if (count) paletteActive.value = (paletteActive.value + 1) % count
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault()
+    if (count) paletteActive.value = (paletteActive.value - 1 + count) % count
+  } else if (e.key === 'Enter') {
+    e.preventDefault()
+    const item = paletteResults.value[paletteActive.value]
+    if (item) openPaletteResult(item)
+  }
+}
+
+function openPaletteResult(item: ArticleListItem) {
+  closePalette()
+  router.push(`/blog/article/${item.path}`)
+}
+
+function topCategory(item: ArticleListItem): string {
+  return String(item.category || item.path || '').split('/').filter(Boolean)[0] || 'UNSORTED'
+}
+
+function formatDate(date: string): string {
+  if (!date) return '—'
+  const d = new Date(date)
+  if (Number.isNaN(d.getTime())) return date
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`
+}
+
+watch(paletteQuery, () => { paletteActive.value = 0 })
+
+/* ── Loading bar ── */
 const progressBarRef = ref<HTMLDivElement | null>(null)
 const showBackTop = ref(false)
 let loadingTimer: ReturnType<typeof setTimeout> | null = null
@@ -177,26 +518,62 @@ function scrollToTop() {
   else window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
+function scrollToSection(selector: string) {
+  const el = document.querySelector(selector)
+  if (!el) return
+  const container = document.querySelector<HTMLElement>('.blog-app')
+  if (container) {
+    const top = el.getBoundingClientRect().top + container.scrollTop - 90
+    container.scrollTo({ top, behavior: 'smooth' })
+  } else {
+    el.scrollIntoView({ behavior: 'smooth' })
+  }
+}
+
+function scrollToCategories() {
+  if (route.name !== 'blog-home') {
+    router.push('/blog/').then(() => setTimeout(() => scrollToSection('.category-section'), 350))
+  } else {
+    scrollToSection('.category-section')
+  }
+}
+
+function scrollToAbout() {
+  if (route.name !== 'blog-home') {
+    router.push('/blog/').then(() => setTimeout(() => scrollToSection('.about-section'), 350))
+  } else {
+    scrollToSection('.about-section')
+  }
+}
+
+/* ── Lifecycle ── */
 onMounted(() => {
+  readTheme()
+  tickClock()
+  clockTimer = setInterval(tickClock, 30000)
+  window.addEventListener('keydown', onKeyDown)
+  window.addEventListener('toggle-perfcounter', onTogglePerf)
   const el = document.querySelector<HTMLElement>('.blog-app')
   if (el) el.addEventListener('scroll', onBlogScroll, { passive: true })
+  showBar()
+  setTimeout(completeBar, 120)
+  startBoot()
 })
+
 onUnmounted(() => {
+  window.removeEventListener('keydown', onKeyDown)
+  window.removeEventListener('toggle-perfcounter', onTogglePerf)
   const el = document.querySelector<HTMLElement>('.blog-app')
   if (el) el.removeEventListener('scroll', onBlogScroll)
   if (loadingTimer) clearTimeout(loadingTimer)
+  if (clockTimer) clearInterval(clockTimer)
 })
 
-// Initial page load
-onMounted(() => {
-  showBar()
-  setTimeout(completeBar, 120)
-})
-
-// Route change loading
+// Route change loading / close overlays / reset scroll
 watch(() => route.path, (newPath, oldPath) => {
+  drawerOpen.value = false
+  paletteOpen.value = false
   if (oldPath && newPath !== oldPath) {
-    // 路由切换后回到顶部，避免从列表中段点进文章时停在正文中部
     const el = document.querySelector<HTMLElement>('.blog-app')
     if (el) el.scrollTop = 0
     showBar()
@@ -232,7 +609,6 @@ async function bootStep(step: { type: string; label: string; action?: () => Prom
   statusText.value = '[' + (log.value.length + 1) + '/' + total + ']'
 
   if (log.value.length === 0) {
-    // First line: type "boot" char by char
     for (let i = 1; i <= 4; i++) {
       typingText.value = step.label.slice(0, i)
       await delay(25 + Math.random() * 30)
@@ -272,8 +648,6 @@ async function startBoot() {
     { type: 'info', label: 'Configuring route table, 8 entries' },
     {
       type: 'info', label: 'Connecting to API server',
-      // 原为真实网络请求；开发期 Vite HMR / 预览重载会在请求在途时取消并产生 ERR_ABORTED 噪音，
-      // 连通性由实际视图自行加载并反馈，此处仅保留视觉仪式感。
       action: async () => { await delay(90) }
     },
     {
@@ -283,17 +657,14 @@ async function startBoot() {
     {
       type: 'info', label: 'Pre-loading Live2D assets',
       action: async () => {
-        // Check if Live2D is enabled — handle both string "false" and boolean false
         try {
           const s = JSON.parse(localStorage.getItem('webword_settings') || '{}')
           if (s.live2dEnabled === false || s.live2dEnabled === 'false') return
         } catch { /* ignore */ }
 
-        // GPU capability check (same as Live2D.vue's canRunLive2D)
         const { canRunLive2D } = await import('@/utils/gpu-detector')
         if (!canRunLive2D()) return
 
-        // Preload Live2D scripts
         const scripts = [
           asset('live2d/Core/live2dcubismcore.js'),
           asset('live2d/model/model-bundle.js'),
@@ -334,41 +705,6 @@ function scrollBottom() {
     viewportRef.value?.scrollTo({ top: viewportRef.value.scrollHeight, behavior: 'smooth' })
   }, 20)
 }
-
-function scrollToSection(selector: string) {
-  const el = document.querySelector(selector)
-  if (!el) return
-  const container = document.querySelector('.blog-app')
-  if (container) {
-    const top = el.getBoundingClientRect().top + container.scrollTop - 76
-    container.scrollTo({ top, behavior: 'smooth' })
-  } else {
-    el.scrollIntoView({ behavior: 'smooth' })
-  }
-}
-
-function scrollToCategories() {
-  scrollToSection('.category-section')
-}
-
-function scrollToAbout() {
-  if (route.name !== 'blog-home') {
-    router.push('/blog/').then(() => setTimeout(() => scrollToSection('.about-section'), 350))
-  } else {
-    scrollToSection('.about-section')
-  }
-}
-
-/** 顶栏/页脚的搜索入口：回到首页并聚焦搜索框 */
-async function focusSearch() {
-  if (route.name !== 'blog-home') await router.push('/blog/')
-  await nextTick()
-  setTimeout(() => window.dispatchEvent(new CustomEvent('blog:focus-search')), 120)
-}
-
-onMounted(() => {
-  startBoot()
-})
 </script>
 
 <style lang="scss">
@@ -381,13 +717,9 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   background:
-    /* Dot grid */
     radial-gradient(circle, rgba(139, 92, 246, .07) 1px, transparent 1px),
-    /* Center glow */
     radial-gradient(ellipse at 50% 50%, rgba(139, 92, 246, .08) 0%, transparent 60%),
-    /* Top-left highlight */
     radial-gradient(ellipse 500px 400px at 15% 20%, rgba(139, 92, 246, .06) 0%, transparent 60%),
-    /* Bottom-right accent */
     radial-gradient(ellipse 400px 300px at 85% 80%, rgba(99, 102, 241, .05) 0%, transparent 60%),
     #0b0b14;
   background-size: 28px 28px, 100% 100%, 100% 100%, 100% 100%, auto;
@@ -400,10 +732,8 @@ onMounted(() => {
     z-index: 0;
     inset: 0;
     border: 1px solid rgba(139, 92, 246, .04);
-    border-radius: 0;
   }
 
-  /* Top-left bracket */
   &::after {
     content: '{  }';
     position: absolute;
@@ -419,7 +749,6 @@ onMounted(() => {
   }
 }
 
-/* Bottom-right decor */
 .boot-splash .decor-terminal {
   position: absolute;
   bottom: 60px;
@@ -434,7 +763,6 @@ onMounted(() => {
   letter-spacing: .02em;
 }
 
-/* Mid-left prompt */
 .boot-splash .decor-prompt {
   position: absolute;
   top: 50%;
@@ -451,7 +779,6 @@ onMounted(() => {
   width: 660px;
   max-width: 92vw;
   border: 1px solid rgba(139, 92, 246, .2);
-  border-radius: 10px;
   overflow: hidden;
   background: #000;
   box-shadow:
@@ -462,7 +789,6 @@ onMounted(() => {
   position: relative;
 }
 
-/* CRT scanline overlay */
 .splash-terminal::after {
   content: '';
   position: absolute;
@@ -489,7 +815,6 @@ onMounted(() => {
   position: relative;
   z-index: 3;
 
-  /* Traffic-light dots */
   &::before {
     content: '';
     display: flex;
@@ -533,7 +858,6 @@ onMounted(() => {
   position: relative;
   z-index: 1;
 
-  /* Subtle vignette */
   &::before {
     content: '';
     position: absolute;
@@ -546,7 +870,7 @@ onMounted(() => {
 
 .splash-body::-webkit-scrollbar { width: 4px; }
 .splash-body::-webkit-scrollbar-track { background: transparent; }
-.splash-body::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .04); border-radius: 2px; }
+.splash-body::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .04); }
 
 .boot-line {
   white-space: pre-wrap;
@@ -557,7 +881,7 @@ onMounted(() => {
 }
 
 .boot-line.info .boot-msg { color: #c0c0c0; }
-.boot-line.ok   .boot-msg {
+.boot-line.ok .boot-msg {
   color: #a78bfa;
   text-shadow: 0 0 6px rgba(167, 139, 250, .15);
 }
@@ -566,12 +890,7 @@ onMounted(() => {
   text-shadow: 0 0 6px rgba(251, 191, 36, .1);
 }
 
-/* Typing line gets a subtle glow */
-.typing {
-  .boot-msg {
-    text-shadow: 0 0 4px rgba(167, 139, 250, .08);
-  }
-}
+.typing .boot-msg { text-shadow: 0 0 4px rgba(167, 139, 250, .08); }
 
 .cursor {
   color: #a78bfa;
@@ -593,7 +912,7 @@ onMounted(() => {
 
 .boot-progress {
   height: 100%;
-  background: linear-gradient(90deg, #a78bfa, #6366f1);
+  background: linear-gradient(90deg, #a78bfa, #22d3ee);
   transition: width .2s ease;
   box-shadow: 0 0 8px rgba(167, 139, 250, .2);
 }
@@ -603,112 +922,7 @@ onMounted(() => {
 .splash-fade-enter-from,
 .splash-fade-leave-to { opacity: 0; }
 
-/* ── Blog Reset & Base ── */
-.blog-app {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  position: relative;
-  background: #0b0b14;
-}
-
-/* 独立访问 /blog（不在桌面窗口内）时，父级 .desktop-app 没有确定高度，
-   百分比高度会退化为 auto，导致内容无法滚动。这里直接给满屏高度。
-   （全局 webword 样式把 body 设为 overflow:hidden，必须由 .blog-app 自行滚动） */
-.desktop-app > .blog-app {
-  height: 100vh;
-  height: 100dvh;
-}
-
-/* ── Background Decorations ── */
-.blog-app::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    /* Dot grid */
-    radial-gradient(circle, rgba(255, 255, 255, .04) 1px, transparent 1px),
-    /* Green glow top-left */
-    radial-gradient(ellipse 800px 500px at 0% 0%, rgba(139, 92, 246, .08) 0%, transparent 70%),
-    /* Small glow top-right */
-    radial-gradient(ellipse 400px 300px at 80% 10%, rgba(139, 92, 246, .05) 0%, transparent 70%);
-  background-size: 32px 32px, 100% 100%, 100% 100%;
-  background-repeat: repeat, no-repeat, no-repeat;
-}
-
-.blog-main {
-  position: relative;
-  z-index: 1;
-}
-
-.blog-header,
-.blog-footer {
-  position: relative;
-  z-index: 2;
-}
-
-.blog-app * {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-.blog-app body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
-    'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background: #0b0b14;
-  color: #e1e4ea;
-  line-height: 1.6;
-  overflow: hidden;
-}
-
-.blog-app a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.blog-app button {
-  font-family: inherit;
-  cursor: pointer;
-}
-
-.blog-app img {
-  max-width: 100%;
-  height: auto;
-}
-
-/* ── Custom Scrollbar ── */
-.blog-app ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-.blog-app ::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.blog-app ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, .08);
-  border-radius: 3px;
-  transition: background .2s;
-}
-
-.blog-app ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, .15);
-}
-
-.blog-app * {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, .08) transparent;
-}
-
-// ── Page Transition ──
+/* ── Page transition ── */
 .page-fade-enter-active,
 .page-fade-leave-active {
   transition: opacity .2s ease, transform .2s ease;
@@ -722,362 +936,10 @@ onMounted(() => {
   transform: translateY(-6px);
 }
 
-/* ── Design Tokens ── */
-.blog-app {
-  --accent: #8b5cf6;
-  --accent-2: #6366f1;
-  --text: #e1e4ea;
-  --text-dim: rgba(255, 255, 255, .52);
-  --text-faint: rgba(255, 255, 255, .34);
-  --surface: rgba(255, 255, 255, .03);
-  --surface-hover: rgba(255, 255, 255, .055);
-  --border: rgba(255, 255, 255, .06);
-  --glass-border: rgba(139, 92, 246, .30);
-  --glass-shadow: 0 24px 72px rgba(0, 0, 0, .38), 0 0 42px rgba(139, 92, 246, .06), inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 -28px 64px rgba(0, 0, 0, .14);
-}
-
-/* ── Header *with high-contrast glass effect ── */
-.blog-header {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  background: linear-gradient(112deg, rgba(28, 34, 48, .72), rgba(18, 22, 34, .74) 48%, rgba(8, 10, 18, .78));
-  border-bottom: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(16px) saturate(1.3);
-  -webkit-backdrop-filter: blur(16px) saturate(1.3);
-}
-
-/* ── Header scroll-progress bar ── */
-.header-progress {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  pointer-events: none;
-  overflow: hidden;
-}
-.header-progress-bar {
-  height: 100%;
-  width: 0%;
-  opacity: 0;
-  background: linear-gradient(90deg, #8b5cf6, #6366f1);
-  box-shadow: 0 0 6px rgba(139, 92, 246, .4);
-}
-
-.header-inner {
-  /* 页头不设最大宽度：品牌贴最左，导航贴最右 */
-  padding: 0 clamp(20px, 3vw, 56px);
-  height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.header-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 16px;
-  font-weight: 700;
-  color: #fff;
-  white-space: nowrap;
-  transition: opacity .15s;
-
-  &:hover { opacity: .85; }
-}
-
-.brand-icon {
-  display: flex;
-  align-items: center;
-}
-
-.header-nav {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.nav-link {
-  padding: 6px 14px;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, .6);
-  transition: all .15s;
-
-  &:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, .06);
-  }
-
-  &.nav-active {
-    color: #8b5cf6;
-    background: rgba(139, 92, 246, .1);
-  }
-
-  &.external svg {
-    display: inline;
-    vertical-align: middle;
-    margin-left: 2px;
-  }
-
-  &.nav-github {
-    border: 1px solid rgba(255, 255, 255, .08);
-    background: rgba(255, 255, 255, .03);
-
-    &:hover {
-      border-color: rgba(139, 92, 246, .3);
-      background: rgba(139, 92, 246, .08);
-      color: #fff;
-    }
-  }
-}
-
-.nav-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  margin: 0 4px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: rgba(255, 255, 255, .55);
-  transition: all .15s;
-
-  &:hover {
-    color: var(--accent);
-    background: rgba(139, 92, 246, .1);
-    border-color: rgba(139, 92, 246, .2);
-  }
-}
-
-/* ── Main ── */
-.blog-main {
-  flex: 1;
-}
-
-/* ── Back to top ── */
-.back-to-top {
-  position: fixed;
-  right: clamp(16px, 3vw, 36px);
-  bottom: 28px;
-  z-index: 90;
-  width: 42px;
-  height: 42px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-  border: 1px solid rgba(139, 92, 246, .28);
-  background: linear-gradient(145deg, rgba(30, 41, 59, .95), rgba(15, 23, 36, .95));
-  color: var(--accent);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, .4), 0 0 18px rgba(139, 92, 246, .08);
-  backdrop-filter: blur(8px);
-  transition: all .2s;
-
-  &:hover {
-    transform: translateY(-3px);
-    color: #fff;
-    background: rgba(139, 92, 246, .18);
-    border-color: rgba(139, 92, 246, .5);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, .45), 0 0 24px rgba(139, 92, 246, .18);
-  }
-}
-
-.float-fade-enter-active,
-.float-fade-leave-active { transition: opacity .2s ease, transform .2s ease; }
-.float-fade-enter-from,
-.float-fade-leave-to { opacity: 0; transform: translateY(8px); }
-
-/* ── Footer ── */
-.blog-footer {
-  position: relative;
-  margin-top: 96px;
-  padding: 56px 24px 28px;
-  border-top: 1px solid var(--border);
-  background:
-    radial-gradient(ellipse 600px 200px at 50% 0%, rgba(139, 92, 246, .05), transparent 70%),
-    rgba(0, 0, 0, .16);
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: -1px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 180px;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--accent), transparent);
-    opacity: .5;
-  }
-}
-
-.footer-inner {
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-.footer-top {
-  display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
-  gap: 40px;
-  padding-bottom: 40px;
-}
-
-.footer-brand-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 15px;
-  font-weight: 700;
-  color: #fff;
-  transition: opacity .15s;
-
-  &:hover { opacity: .8; }
-}
-
-.footer-brand-icon { display: flex; }
-
-.footer-brand p {
-  margin-top: 12px;
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--text-faint);
-  max-width: 280px;
-}
-
-.footer-col {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-
-  h4 {
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, .55);
-    margin-bottom: 4px;
-  }
-
-  a {
-    font-size: 13px;
-    color: var(--text-faint);
-    transition: color .15s, transform .15s;
-
-    &:hover {
-      color: var(--accent);
-      transform: translateX(2px);
-    }
-  }
-}
-
-.footer-bottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding-top: 22px;
-  border-top: 1px solid var(--border);
-  font-size: 12px;
-  color: rgba(255, 255, 255, .26);
-}
-
-.footer-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-family: 'JetBrains Mono', monospace;
-
-  i {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #a78bfa;
-    box-shadow: 0 0 8px rgba(167, 139, 250, .6);
-  }
-}
-
-/* ── Utility ── */
-.container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 24px;
-}
-
-/* ── Responsive ── */
-@media (max-width: 768px) {
-  .header-inner {
-    padding: 0 16px;
-    height: 52px;
-  }
-
-  .header-nav {
-    gap: 2px;
-  }
-
-  .nav-link {
-    padding: 6px 10px;
-    font-size: 13px;
-    white-space: nowrap;
-  }
-
-  .footer-top {
-    grid-template-columns: 1fr 1fr;
-    gap: 28px;
-  }
-
-  .footer-brand {
-    grid-column: 1 / -1;
-  }
-
-  .back-to-top {
-    margin-right: 16px;
-  }
-
-  .container {
-    padding: 0 16px;
-  }
-}
-
-@media (max-width: 480px) {
-  .header-inner {
-    padding: 0 12px;
-  }
-
-  .brand-text {
-    /* 极窄屏只保留图标，避免与导航挤压换行 */
-    display: none;
-  }
-
-  .nav-link {
-    padding: 6px 8px;
-    font-size: 12.5px;
-  }
-
-  .nav-icon-btn {
-    width: 28px;
-    height: 28px;
-    margin: 0 2px;
-  }
-
-  .footer-top {
-    gap: 20px;
-  }
-
-  .footer-bottom {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-
-  .container {
-    padding: 0 12px;
-  }
+@media (max-width: 640px) {
+  .splash-body { height: 260px; padding: 16px; font-size: 12.5px; }
+  .boot-splash .decor-terminal,
+  .boot-splash .decor-prompt { display: none; }
+  .boot-splash::after { display: none; }
 }
 </style>

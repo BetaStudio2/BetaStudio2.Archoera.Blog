@@ -1,84 +1,125 @@
 <template>
   <div class="article-page">
-    <div v-if="loading" class="container loading-state">
-      <div class="loader"></div>
+    <div v-if="loading" class="blog-container state-panel">
+      <span class="state-spinner"></span>
+      <span>LOADING DOCUMENT…</span>
     </div>
 
-    <div v-else-if="error" class="container error-state">
+    <div v-else-if="error" class="blog-container state-panel state-panel--error">
+      <span class="state-mark">!</span>
       <p>{{ error }}</p>
-      <router-link to="/blog/" class="back-link">{{ $t('blog.backHome') }}</router-link>
+      <router-link to="/blog/" class="blog-btn blog-btn--outline blog-btn--sm">{{ $t('blog.backHome') }}</router-link>
     </div>
 
     <template v-else-if="article">
-      <!-- Article Header -->
+      <!-- ══ Article header ══ -->
       <header class="article-header">
-        <div class="container header-content">
+        <div class="article-grid-bg" aria-hidden="true"></div>
+        <div class="article-halftone" aria-hidden="true"></div>
+
+        <div class="blog-container">
           <div class="header-top">
-            <button class="back-btn" @click="goBack">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+            <button class="back-btn" type="button" @click="goBack">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
               {{ $t('common.back') }}
             </button>
-          </div>
-          <div class="breadcrumb">
-            <router-link to="/blog/" class="breadcrumb-link">{{ $t('blog.home') }}</router-link>
-            <span class="breadcrumb-sep">/</span>
-            <span class="breadcrumb-current">{{ categoryParts[0] }}</span>
-            <span v-if="categoryParts.length > 1" class="breadcrumb-sep">/</span>
-            <span v-if="categoryParts.length > 1" class="breadcrumb-current">{{ categoryParts.slice(1).join(' / ') }}</span>
-          </div>
 
-          <div class="article-kicker">
-            <span class="kicker-line"></span>
-            ARTICLE
-            <span v-if="article.meta?.category" class="kicker-category">/ {{ categoryParts.join(' / ') }}</span>
-          </div>
-          <h1 class="article-title">{{ article.title }}</h1>
-          <p v-if="article.meta?.subtitle" class="article-subtitle">{{ article.meta.subtitle }}</p>
-
-          <div class="article-meta">
-            <div v-if="author" class="meta-author">
-              <img v-if="author.avatar" :src="author.avatar" class="author-avatar" />
-              <span class="author-name">{{ author.display_name }}</span>
+            <div class="breadcrumb">
+              <router-link to="/blog/" class="breadcrumb-link">{{ $t('blog.home') }}</router-link>
+              <span class="breadcrumb-sep">/</span>
+              <span v-if="categoryParts.length" class="breadcrumb-current">{{ categoryParts[0] }}</span>
+              <template v-if="categoryParts.length > 1">
+                <span class="breadcrumb-sep">/</span>
+                <span class="breadcrumb-current">{{ categoryParts.slice(1).join(' / ') }}</span>
+              </template>
             </div>
-            <span v-if="article.meta?.created" class="meta-date">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg>
-              {{ article.meta.created }}
-            </span>
-            <span v-if="article.meta?.reading_time_minutes" class="meta-reading">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-              {{ $t('blog.minutes', { count: article.meta.reading_time_minutes }) }}
-            </span>
+          </div>
+
+          <div class="article-header-grid">
+            <div class="header-main">
+              <div class="article-kicker">
+                <span class="kicker-line"></span>
+                <span>ARTICLE</span>
+                <span v-if="article.meta?.category" class="kicker-category">/ {{ categoryParts.join(' / ') }}</span>
+              </div>
+
+              <h1 class="article-title">{{ article.title }}</h1>
+              <p v-if="article.meta?.subtitle" class="article-subtitle">{{ article.meta.subtitle }}</p>
+
+              <div class="article-meta">
+                <div v-if="author" class="meta-item meta-author">
+                  <img v-if="author.avatar" :src="author.avatar" class="author-avatar" alt="" />
+                  <span>{{ author.display_name }}</span>
+                </div>
+                <span v-if="article.meta?.created" class="meta-item">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg>
+                  {{ article.meta.created }}
+                </span>
+                <span v-if="article.meta?.reading_time_minutes" class="meta-item">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  {{ $t('blog.minutes', { count: article.meta.reading_time_minutes }) }}
+                </span>
+                <span class="meta-item meta-id">DOC / {{ articleCode }}</span>
+              </div>
+            </div>
+
+            <aside class="doc-panel">
+              <div class="doc-head">
+                <span>DOCUMENT DATA</span>
+                <span>#{{ articleCode }}</span>
+              </div>
+              <dl class="doc-data">
+                <div><dt>CATEGORY</dt><dd>{{ article.meta?.category || '—' }}</dd></div>
+                <div><dt>PUBLISHED</dt><dd>{{ article.meta?.created || '—' }}</dd></div>
+                <div><dt>READ TIME</dt><dd>{{ article.meta?.reading_time_minutes ? $t('blog.minutes', { count: article.meta.reading_time_minutes }) : '—' }}</dd></div>
+              </dl>
+              <div class="doc-actions">
+                <button class="blog-btn blog-btn--outline blog-btn--sm" type="button" @click="copyLink">
+                  <svg v-if="!copied" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="1"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+                  <svg v-else viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>
+                  {{ copied ? $t('blog.copied') : $t('blog.copyLink') }}
+                </button>
+              </div>
+            </aside>
           </div>
         </div>
       </header>
 
-      <!-- Cover banner -->
-      <div v-if="coverUrl" class="container cover-wrap">
+      <!-- ══ Cover ══ -->
+      <div v-if="coverUrl" class="blog-container cover-wrap">
         <div class="article-cover">
           <img :src="coverUrl" :alt="article.title" />
           <div class="cover-fade"></div>
+          <span class="cover-corner cover-corner--tl"></span>
+          <span class="cover-corner cover-corner--br"></span>
+          <span class="cover-code">VISUAL / {{ categoryParts[0] || 'DOCUMENT' }}</span>
         </div>
       </div>
 
-      <!-- Article Content -->
-      <div class="container article-layout">
+      <!-- ══ Body + TOC ══ -->
+      <div class="blog-container article-layout">
         <article class="article-body">
           <div
             ref="contentRef"
-            class="article-content"
+            class="article-prose"
             v-html="renderedContent"
             @click="handleContentClick"
           ></div>
 
           <!-- Tags -->
           <div v-if="article.meta?.tags?.length" class="article-tags">
-            <span class="tags-label">{{ $t('blog.tagsLabel') }}</span>
-            <span v-for="tag in article.meta.tags" :key="tag" class="tag">{{ tag }}</span>
+            <span class="blog-overline">{{ $t('blog.tagsLabel') }}</span>
+            <div class="article-tag-list">
+              <span v-for="tag in article.meta.tags" :key="tag" class="blog-tag">{{ tag }}</span>
+            </div>
           </div>
 
           <!-- References -->
           <div v-if="article.meta?.references?.length" class="article-references">
-            <h3 class="refs-title">{{ $t('blog.referencesTitle') }}</h3>
+            <div class="references-head">
+              <span class="section-index">REF</span>
+              <h3>{{ $t('blog.referencesTitle') }}</h3>
+            </div>
             <ol class="refs-list">
               <li v-for="(ref, i) in article.meta.references" :key="i">
                 <a :href="ref.url" target="_blank" rel="noopener">
@@ -97,66 +138,82 @@
               <img :src="author.avatar || defaultAvatar" :alt="author.display_name" class="author-card-avatar" />
             </div>
             <div class="author-card-info">
-              <span class="author-card-label">{{ $t('blog.authorTagline') }}</span>
+              <span class="blog-overline">{{ $t('blog.authorTagline') }}</span>
               <h4>{{ author.display_name }}</h4>
             </div>
-            <a href="https://github.com/BetaStudio2" target="_blank" rel="noopener" class="author-card-link">
+            <a href="https://github.com/BetaStudio2" target="_blank" rel="noopener" class="blog-btn blog-btn--ghost blog-btn--sm">
               GitHub
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17l9.2-9.2M17 17V7H7"/></svg>
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 16.2 7.8M17 17V7H7"/></svg>
             </a>
           </div>
 
           <!-- Prev / Next -->
           <div v-if="prevArticle || nextArticle" class="post-nav">
-            <button v-if="prevArticle" class="post-nav-item prev" @click="openArticle(prevArticle)">
+            <button v-if="prevArticle" class="post-nav-item prev" type="button" @click="openArticle(prevArticle)">
               <span class="post-nav-label">← {{ $t('blog.prevArticle') }}</span>
               <span class="post-nav-title">{{ prevArticle.title }}</span>
             </button>
-            <button v-if="nextArticle" class="post-nav-item next" @click="openArticle(nextArticle)">
+            <button v-if="nextArticle" class="post-nav-item next" type="button" @click="openArticle(nextArticle)">
               <span class="post-nav-label">{{ $t('blog.nextArticle') }} →</span>
               <span class="post-nav-title">{{ nextArticle.title }}</span>
             </button>
           </div>
-
         </article>
 
-        <!-- Sidebar: Table of Contents -->
+        <!-- Sidebar: Table of contents -->
         <aside class="article-sidebar" v-if="toc.length">
-          <div class="toc-heading">
-            <h4 class="toc-title">{{ $t('blog.tocTitle') }}</h4>
-            <span class="toc-percent">{{ readPct }}%</span>
+          <div class="toc-panel">
+            <div class="toc-head">
+              <div>
+                <span class="toc-overline">ON THIS PAGE</span>
+                <h4 class="toc-title">{{ $t('blog.tocTitle') }}</h4>
+              </div>
+              <span class="toc-percent">{{ readPct }}%</span>
+            </div>
+            <div class="toc-progress"><div class="toc-progress-bar" :style="{ width: readPct + '%' }"></div></div>
+            <nav class="toc-nav">
+              <a
+                v-for="(item, i) in toc"
+                :key="i"
+                :href="item.href"
+                class="toc-link"
+                :class="{ 'toc-active': activeToc === item.href }"
+                @click.prevent="scrollToHeading(item.href)"
+              >
+                <span class="toc-index">{{ String(i + 1).padStart(2, '0') }}</span>
+                <span class="toc-text">{{ item.text }}</span>
+              </a>
+            </nav>
+            <div class="toc-foot">
+              <button type="button" @click="copyLink">
+                {{ copied ? $t('blog.copied') : $t('blog.copyLink') }}
+              </button>
+              <span>{{ articleCode }}</span>
+            </div>
           </div>
-          <div class="toc-progress"><div class="toc-progress-bar" :style="{ width: readPct + '%' }"></div></div>
-          <nav class="toc-nav">
-            <a
-              v-for="(item, i) in toc"
-              :key="i"
-              :href="item.href"
-              class="toc-link"
-              :class="{ 'toc-active': activeToc === item.href }"
-              @click.prevent="scrollToHeading(item.href)"
-            >
-              <span class="toc-text">{{ item.text }}</span>
-            </a>
-          </nav>
+          <div class="sidebar-note">TERMINAL / DOCUMENT VIEWER</div>
         </aside>
       </div>
 
-      <!-- Related posts -->
-      <div v-if="relatedArticles.length" class="container related-section">
-        <div class="section-header">
-          <div>
-            <div class="section-kicker">KEEP READING</div>
+      <!-- ══ Related ══ -->
+      <div v-if="relatedArticles.length" class="blog-container related-section">
+        <div class="section-head">
+          <span class="section-index">03</span>
+          <div class="section-title-group">
+            <span class="section-overline">KEEP READING</span>
             <h2 class="section-title">{{ $t('blog.relatedPosts') }}</h2>
           </div>
+          <span class="section-rule"></span>
+          <span class="section-note">{{ relatedArticles.length }} ENTRIES</span>
         </div>
+
         <div class="related-grid">
-          <article v-for="item in relatedArticles" :key="item.path" class="related-card" @click="openArticle(item)">
+          <article v-for="item in relatedArticles" :key="item.path" class="related-card" role="link" tabindex="0" @click="openArticle(item)" @keydown.enter.prevent="openArticle(item)" @keydown.space.prevent="openArticle(item)">
             <div class="related-cover">
               <img v-if="item.cover" :src="itemCoverUrl(item)" :alt="item.title" />
               <div v-else class="related-fallback">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
-                <span>{{ item.category.split('/')[0] }}</span>
+                <span>{{ item.category.split('/')[0].slice(0, 1) || 'B' }}</span>
+                <i>{{ item.category.split('/')[0] }}</i>
               </div>
             </div>
             <div class="related-body">
@@ -192,6 +249,8 @@ const loading = ref(true)
 const error = ref<string | null>(null)
 const activeToc = ref('')
 const readPct = ref(0)
+const copied = ref(false)
+let copyTimer: ReturnType<typeof setTimeout> | null = null
 
 // GitHub Pages 会把 /blog/article/xxx 301 到 /blog/article/xxx/，
 // 使 path 参数末尾多一个斜杠；统一去掉，保证能和导出数据里的路径对上
@@ -201,8 +260,13 @@ function normalizePath(raw: unknown): string {
 
 const articlePath = computed(() => normalizePath(route.params.path))
 
-const author = computed(() => article.value?.author || null)
+const articleCode = computed(() => {
+  const raw = String(article.value?.meta?.id || articlePath.value.split('/').pop() || 'B2DOC')
+  const ascii = raw.replace(/[^a-zA-Z0-9]+/g, '').slice(0, 6).toUpperCase()
+  return ascii || 'B2DOC'
+})
 
+const author = computed(() => article.value?.author || null)
 
 const categoryParts = computed(() => {
   if (!article.value?.meta?.category) return []
@@ -278,7 +342,8 @@ function openArticle(item: ArticleListItem) {
 function formatListDate(date: string): string {
   if (!date) return ''
   const d = new Date(date)
-  return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`
+  if (Number.isNaN(d.getTime())) return date
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`
 }
 
 function itemCoverUrl(item: ArticleListItem): string {
@@ -286,6 +351,26 @@ function itemCoverUrl(item: ArticleListItem): string {
   if (STATIC_MODE) return withBase(item.cover)
   const base = `/documents/category-files/${item.path.split('/').map(encodeURIComponent).join('/')}`
   return `${base}/${item.cover.split('/').map(encodeURIComponent).join('/')}`
+}
+
+async function copyLink() {
+  const url = window.location.href
+  try {
+    await navigator.clipboard.writeText(url)
+  } catch {
+    const ta = document.createElement('textarea')
+    ta.value = url
+    ta.setAttribute('readonly', '')
+    ta.style.position = 'fixed'
+    ta.style.opacity = '0'
+    document.body.appendChild(ta)
+    ta.select()
+    document.execCommand('copy')
+    ta.remove()
+  }
+  copied.value = true
+  if (copyTimer) clearTimeout(copyTimer)
+  copyTimer = setTimeout(() => { copied.value = false }, 2000)
 }
 
 function handleContentClick(e: MouseEvent) {
@@ -316,7 +401,6 @@ async function ensureArticleImagesReady() {
   const pending: Promise<unknown>[] = []
   root.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach(img => {
     if (img.complete) return
-    // 已有显式宽高时浏览器会按属性预留比例，图片晚到也不会改变布局
     if (img.getAttribute('width') && img.getAttribute('height')) {
       img.loading = 'eager'
       return
@@ -339,17 +423,14 @@ async function scrollToHeading(href: string) {
   const el = document.getElementById(id)
   if (!el) return
 
-  // 点击目录：立即将高亮设为目标章节，并锁定直到滚动结束
   activeToc.value = href
   tocScrollLock = true
   clearTimeout(tocScrollEndTimer)
-  // 兜底：scrollend 事件在某些环境下不可靠时，超时后恢复跟随
   tocScrollEndTimer = window.setTimeout(onTocScrollEnd, 1200)
 
-  // 等懒加载图片落位后再测量，否则途中增长的高度会让目标偏移
   await ensureArticleImagesReady()
 
-  const container = document.querySelector('.blog-app')
+  const container = document.querySelector<HTMLElement>('.blog-app')
   if (container) {
     const containerRect = container.getBoundingClientRect()
     const elRect = el.getBoundingClientRect()
@@ -369,8 +450,6 @@ function goBack() {
 }
 
 function onScroll() {
-  // 以 .blog-app 滚动容器为坐标基准（而非浏览器视口），
-  // 否则窗口在桌面中的位置会导致 TOC 高亮产生像素级偏差。
   const container = document.querySelector<HTMLElement>('.blog-app')
   if (container) {
     const max = container.scrollHeight - container.clientHeight
@@ -384,7 +463,6 @@ function onScroll() {
     return el ? { href: t.href, top: el.getBoundingClientRect().top - baseTop } : null
   }).filter(Boolean) as { href: string; top: number }[]
 
-  // 标题滚动到容器顶部下方停靠线（80px，与 scrollToHeading / sticky top 对齐）以内即高亮
   let current = ''
   for (const h of headings) {
     if (h.top <= 80) current = h.href
@@ -441,7 +519,7 @@ watch(locale, () => {
 
 onMounted(() => {
   init()
-  const container = document.querySelector('.blog-app')
+  const container = document.querySelector<HTMLElement>('.blog-app')
   if (container) {
     container.addEventListener('scroll', onScroll, { passive: true })
     container.addEventListener('scrollend', onTocScrollEnd)
@@ -450,7 +528,8 @@ onMounted(() => {
 
 onUnmounted(() => {
   clearTimeout(tocScrollEndTimer)
-  const container = document.querySelector('.blog-app')
+  if (copyTimer) clearTimeout(copyTimer)
+  const container = document.querySelector<HTMLElement>('.blog-app')
   if (container) {
     container.removeEventListener('scroll', onScroll)
     container.removeEventListener('scrollend', onTocScrollEnd)
@@ -459,866 +538,855 @@ onUnmounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.article-page {
-  padding-bottom: 80px;
+.article-page { padding-bottom: 100px; }
+
+/* ══ Header ═════════════════════════════════════════════════════════════ */
+.article-header {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(30px, 4.4vw, 58px) 0 clamp(32px, 4.6vw, 54px);
+  border-bottom: 1px solid var(--ak-border);
 }
 
-// ── Header ──
-.article-header {
-  padding: 48px 0 40px;
-  position: relative;
-  background: radial-gradient(ellipse at 50% 0%, rgba(139, 92, 246, .06) 0%, transparent 60%);
-  border-bottom: 1px solid rgba(255, 255, 255, .04);
-  overflow: hidden;
+.article-grid-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--blog-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--blog-grid-line) 1px, transparent 1px);
+  background-size: 52px 52px;
+  mask-image: linear-gradient(to bottom, #000, transparent 92%);
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 92%);
+}
+
+.article-halftone {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 38%;
+  height: 100%;
+  pointer-events: none;
+  background-image: radial-gradient(circle, var(--ak-fg-subtle) 1px, transparent 1px);
+  background-size: 11px 11px;
+  opacity: .11;
+  mask-image: radial-gradient(ellipse at 68% 24%, #000, transparent 68%);
+  -webkit-mask-image: radial-gradient(ellipse at 68% 24%, #000, transparent 68%);
 }
 
 .header-top {
-  margin-bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 26px;
 }
 
 .back-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 6px 12px;
-  border: none;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, .04);
-  color: rgba(255, 255, 255, .5);
-  font-size: 13px;
-  cursor: pointer;
-  transition: all .15s;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--ak-border);
+  background: var(--ak-bg-surface);
+  color: var(--ak-fg-muted);
+  font-size: 11.5px;
+  transition: color .15s, border-color .15s, background .15s;
+}
 
-  &:hover {
-    background: rgba(255, 255, 255, .08);
-    color: rgba(255, 255, 255, .8);
-  }
+.back-btn:hover {
+  color: var(--ak-fg);
+  border-color: var(--ak-fg-muted);
+  background: var(--ak-bg-surface-2);
 }
 
 .breadcrumb {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-bottom: 20px;
-  font-size: 13px;
+  font-family: var(--ak-font-mono);
+  font-size: 9.5px;
+  letter-spacing: .05em;
+  text-transform: uppercase;
 }
 
-.breadcrumb-link {
-  color: rgba(255, 255, 255, .4);
-  transition: color .15s;
-  &:hover { color: #8b5cf6; }
+.breadcrumb-link { color: var(--ak-accent); }
+.breadcrumb-link:hover { color: var(--ak-accent-hover); }
+.breadcrumb-sep { color: var(--ak-fg-subtle); }
+.breadcrumb-current { color: var(--ak-fg-subtle); }
+
+.article-header-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 286px;
+  gap: clamp(26px, 4vw, 56px);
+  align-items: end;
 }
 
-.breadcrumb-sep {
-  color: rgba(255, 255, 255, .15);
-}
-
-.breadcrumb-current {
-  color: rgba(255, 255, 255, .3);
-}
+.header-main { min-width: 0; }
 
 .article-kicker {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 14px;
-  font-size: 10px;
+  margin-bottom: 12px;
+  font-family: var(--ak-font-label);
+  font-size: 9.5px;
   font-weight: 600;
-  letter-spacing: .16em;
+  letter-spacing: .18em;
   text-transform: uppercase;
-  color: rgba(139, 92, 246, .8);
-  font-family: 'JetBrains Mono', monospace;
+  color: var(--ak-accent);
 
-  .kicker-line {
-    width: 24px;
-    height: 2px;
-    border-radius: 2px;
-    background: var(--accent);
-  }
-
-  .kicker-category { color: rgba(255, 255, 255, .3); }
+  .kicker-line { width: 20px; height: 2px; background: var(--ak-accent); }
+  .kicker-category { color: var(--ak-fg-subtle); }
 }
 
 .article-title {
-  font-size: clamp(24px, 4vw, 36px);
-  font-weight: 800;
-  color: #fff;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-  margin-bottom: 10px;
+  margin: 0;
+  max-width: 950px;
+  font-family: var(--ak-font-display);
+  font-size: clamp(32px, 4.5vw, 60px);
+  font-weight: 700;
+  line-height: .98;
+  letter-spacing: -.02em;
+  color: var(--ak-fg);
+  text-wrap: balance;
 }
 
 .article-subtitle {
-  font-size: 16px;
-  color: rgba(255, 255, 255, .45);
-  line-height: 1.5;
-  max-width: 700px;
+  max-width: 760px;
+  margin: 14px 0 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ak-fg-muted);
 }
 
 .article-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
-  margin-top: 20px;
-  font-size: 13px;
-  color: rgba(255, 255, 255, .4);
+  gap: 14px;
+  margin-top: 22px;
+  font-family: var(--ak-font-mono);
+  font-size: 9.5px;
+  letter-spacing: .04em;
+  color: var(--ak-fg-subtle);
 }
 
-.meta-author {
-  display: flex;
+.meta-item {
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
+
+.meta-author { color: var(--ak-fg-secondary); }
 
 .author-avatar {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
+  width: 22px;
+  height: 22px;
   object-fit: cover;
+  border: 1px solid var(--ak-border);
+  border-radius: 50%;
 }
 
-.meta-date,
-.meta-reading {
+.meta-id {
+  padding: 3px 6px;
+  border: 1px solid var(--ak-border-subtle);
+  background: var(--ak-bg-surface);
+  color: var(--ak-accent);
+  font-size: 8.5px;
+}
+
+/* Document data panel */
+.doc-panel {
+  position: relative;
+  border: 1px solid var(--ak-border);
+  background: var(--ak-bg-surface);
+  box-shadow: var(--blog-shadow-2);
+}
+
+.doc-panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-style: solid;
+  border-width: 10px 10px 0 0;
+  border-color: var(--ak-accent) transparent transparent transparent;
+}
+
+.doc-head {
   display: flex;
   align-items: center;
-  gap: 4px;
-  svg { opacity: .5; }
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--ak-border);
+  background: var(--ak-bg-surface-2);
+  font-family: var(--ak-font-label);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .18em;
+  color: var(--ak-fg-muted);
 }
 
-// ── Cover banner ──
-.cover-wrap {
-  padding-top: 32px;
+.doc-head span:last-child { color: var(--ak-accent); font-family: var(--ak-font-mono); }
+
+.doc-data { margin: 0; }
+
+.doc-data > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--ak-border-subtle);
 }
+
+.doc-data dt {
+  margin: 0;
+  font-family: var(--ak-font-mono);
+  font-size: 7.5px;
+  letter-spacing: .1em;
+  color: var(--ak-fg-subtle);
+}
+
+.doc-data dd {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 10.5px;
+  color: var(--ak-fg-secondary);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-actions {
+  padding: 10px 12px;
+  background: var(--ak-bg-inset);
+}
+
+.doc-actions .blog-btn { width: 100%; }
+
+/* ══ Cover ══════════════════════════════════════════════════════════════ */
+.cover-wrap { padding-top: clamp(26px, 4vw, 44px); }
 
 .article-cover {
   position: relative;
-  aspect-ratio: 2.4 / 1;
-  max-height: 420px;
-  border-radius: 16px;
+  aspect-ratio: 2.35 / 1;
+  max-height: 460px;
   overflow: hidden;
-  border: 1px solid rgba(139, 92, 246, .14);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, .3);
+  border: 1px solid var(--ak-border);
+  background: var(--ak-bg-inset);
+  box-shadow: var(--blog-shadow-2);
+}
 
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
+.article-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .cover-fade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, transparent 50%, rgba(11, 11, 20, .55));
   pointer-events: none;
+  background: linear-gradient(to bottom, transparent 52%, color-mix(in srgb, var(--ak-bg-canvas) 56%, transparent));
 }
 
-// ── Layout ──
-/* 正文页比首页/分类更宽：单独放大容器，正文列放宽到 1000px */
-.article-header .header-content,
-.article-layout.container {
-  max-width: 1360px;
+.cover-corner {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+  border-color: var(--ak-accent-2);
+  border-style: solid;
 }
 
+.cover-corner--tl { top: 8px; left: 8px; border-width: 1px 0 0 1px; }
+.cover-corner--br { right: 8px; bottom: 8px; border-width: 0 1px 1px 0; }
+
+.cover-code {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  padding: 4px 7px;
+  border: 1px solid var(--ak-border);
+  background: color-mix(in srgb, var(--ak-bg-canvas) 78%, transparent);
+  color: var(--ak-fg-muted);
+  font-family: var(--ak-font-mono);
+  font-size: 8px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  backdrop-filter: blur(6px);
+}
+
+/* ══ Layout ═════════════════════════════════════════════════════════════ */
 .article-layout {
   display: flex;
-  gap: 48px;
-  padding-top: 40px;
-  /* 正文 + 目录整体在页面中居中，避免右侧留白 */
   justify-content: center;
+  gap: clamp(28px, 4vw, 54px);
+  max-width: 1360px;
+  padding-top: clamp(30px, 4vw, 46px);
 }
 
 .article-body {
   flex: 1;
   min-width: 0;
-  /* 加宽正文列：过窄会把长文拉得很长 */
-  max-width: 1000px;
-  animation: article-fade .5s ease both;
+  max-width: 920px;
+  animation: article-in .5s var(--blog-ease) both;
 }
 
-@keyframes article-fade {
-  from { opacity: 0; transform: translateY(12px); }
+@keyframes article-in {
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 .article-sidebar {
-  width: 240px;
-  flex-shrink: 0;
+  width: 276px;
+  flex: none;
   position: sticky;
-  top: 80px;
+  top: calc(var(--blog-header-h) + 26px);
   align-self: flex-start;
   max-height: calc(100vh - 120px);
   overflow-y: auto;
   display: none;
-
-  @media (min-width: 1024px) {
-    display: block;
-  }
 }
 
-.toc-heading {
+@media (min-width: 1024px) {
+  .article-sidebar { display: block; }
+}
+
+.toc-panel {
+  border: 1px solid var(--ak-border);
+  background: var(--ak-bg-surface);
+}
+
+.toc-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 10px;
+  gap: 10px;
+  padding: 12px 13px 9px;
+  border-bottom: 1px solid var(--ak-border-subtle);
+  background: var(--ak-bg-surface-2);
+}
+
+.toc-overline {
+  display: block;
+  margin-bottom: 4px;
+  font-family: var(--ak-font-mono);
+  font-size: 7.5px;
+  letter-spacing: .13em;
+  color: var(--ak-fg-subtle);
 }
 
 .toc-title {
-  font-size: 11px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, .4);
-  text-transform: uppercase;
-  letter-spacing: .08em;
+  margin: 0;
+  font-family: var(--ak-font-display);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ak-fg);
 }
 
 .toc-percent {
-  font-size: 11px;
-  color: var(--accent);
-  font-family: 'JetBrains Mono', monospace;
+  flex: none;
+  font-family: var(--ak-font-mono);
+  font-size: 10px;
+  color: var(--ak-accent);
 }
 
 .toc-progress {
   height: 2px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, .06);
-  margin-bottom: 14px;
+  background: var(--ak-border-subtle);
   overflow: hidden;
 }
 
 .toc-progress-bar {
   height: 100%;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
-  border-radius: 2px;
+  background: linear-gradient(90deg, var(--ak-accent), var(--ak-accent-2));
   transition: width .15s linear;
 }
 
 .toc-nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
+  padding: 8px;
 }
 
 .toc-link {
-  padding: 4px 10px;
-  border-radius: 4px;
-  font-size: 13px;
-  color: rgba(255, 255, 255, .35);
-  transition: all .15s;
-
-  &:hover {
-    color: rgba(255, 255, 255, .6);
-    background: rgba(255, 255, 255, .03);
-  }
-
-  &.toc-active {
-    color: #8b5cf6;
-    background: rgba(139, 92, 246, .08);
-    box-shadow: inset 2px 0 0 var(--accent);
-  }
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 6px 7px;
+  border-left: 2px solid transparent;
+  color: var(--ak-fg-muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+  transition: color .15s, background .15s, border-color .15s;
 }
+
+.toc-link:hover {
+  color: var(--ak-fg);
+  background: var(--ak-bg-hover);
+}
+
+.toc-link.toc-active {
+  border-left-color: var(--ak-accent);
+  background: var(--ak-accent-subtle);
+  color: var(--ak-accent);
+}
+
+.toc-index {
+  flex: none;
+  font-family: var(--ak-font-mono);
+  font-size: 8px;
+  color: var(--ak-fg-subtle);
+}
+
+.toc-link.toc-active .toc-index { color: var(--ak-accent); }
 
 .toc-text {
   display: block;
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-// ── Content Styles (scoped globally within .article-content) ──
-/* 文章正文 HTML 自带 .blog-post，WebWord 全局样式里限制为 780px；博客文章页放开到正文列宽 */
-.article-content :deep(.blog-post) {
-  max-width: 100%;
-  margin: 0;
+.toc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--ak-border);
+  background: var(--ak-bg-inset);
 }
 
-:deep(.article-content) {
-  font-size: 16px;
-  line-height: 1.8;
-  color: #d1d5db;
-
-  h1, h2, h3, h4 {
-    color: #fff;
-    font-weight: 700;
-    margin-top: 1.8em;
-    margin-bottom: .6em;
-    line-height: 1.3;
-  }
-
-  h2 { font-size: 24px; }
-  h3 { font-size: 20px; }
-  h4 { font-size: 17px; }
-
-  p {
-    margin-bottom: 1.2em;
-  }
-
-  a {
-    color: #8b5cf6;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    transition: opacity .15s;
-
-    &:hover { opacity: .75; }
-  }
-
-  strong {
-    color: #fff;
-    font-weight: 600;
-  }
-
-  blockquote {
-    border-left: 3px solid rgba(139, 92, 246, .3);
-    padding: 12px 20px;
-    margin: 1.5em 0;
-    background: rgba(255, 255, 255, .02);
-    border-radius: 0 8px 8px 0;
-    color: rgba(255, 255, 255, .6);
-    font-style: italic;
-  }
-
-  ul, ol {
-    padding-left: 24px;
-    margin-bottom: 1.2em;
-  }
-
-  li {
-    margin-bottom: .3em;
-  }
-
-  code {
-    font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-    background: rgba(255, 255, 255, .04);
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-size: .9em;
-    color: #e4e4e7;
-  }
-
-  pre {
-    background: rgba(0, 0, 0, .3);
-    border: 1px solid rgba(255, 255, 255, .04);
-    border-radius: 10px;
-    padding: 20px;
-    overflow-x: auto;
-    margin: 1.5em 0;
-
-    code {
-      background: none;
-      padding: 0;
-      border-radius: 0;
-      font-size: 14px;
-      line-height: 1.6;
-    }
-  }
-
-  img {
-    border-radius: 10px;
-    margin: 1.5em 0;
-    border: 1px solid rgba(255, 255, 255, .04);
-  }
-
-  hr {
-    border: none;
-    border-top: 1px solid rgba(255, 255, 255, .06);
-    margin: 2em 0;
-  }
-
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 1.5em 0;
-    font-size: 14px;
-  }
-
-  th, td {
-    padding: 8px 12px;
-    text-align: left;
-    border-bottom: 1px solid rgba(255, 255, 255, .06);
-  }
-
-  th {
-    color: #fff;
-    font-weight: 600;
-    background: rgba(255, 255, 255, .02);
-  }
-}
-
-// ── Tags ──
-.article-tags {
-  margin-top: 48px;
-  padding-top: 32px;
-  border-top: 1px solid rgba(255, 255, 255, .04);
-}
-
-.tags-label {
-  font-size: 12px;
+.toc-foot button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ak-accent);
+  font-family: var(--ak-font-label);
+  font-size: 9px;
   font-weight: 600;
-  color: rgba(255, 255, 255, .3);
+  letter-spacing: .08em;
   text-transform: uppercase;
-  letter-spacing: .05em;
-  display: block;
-  margin-bottom: 10px;
 }
 
-.tag {
-  display: inline-block;
-  padding: 4px 10px;
-  margin: 0 4px 4px 0;
-  border-radius: 4px;
-  font-size: 12px;
-  background: rgba(139, 92, 246, .08);
-  color: #8b5cf6;
-  border: 1px solid rgba(139, 92, 246, .12);
+.toc-foot span {
+  overflow: hidden;
+  font-family: var(--ak-font-mono);
+  font-size: 7.5px;
+  color: var(--ak-fg-subtle);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-// ── References ──
+.sidebar-note {
+  margin-top: 10px;
+  font-family: var(--ak-font-mono);
+  font-size: 7.5px;
+  letter-spacing: .14em;
+  color: var(--ak-fg-subtle);
+  text-align: right;
+}
+
+/* ══ Tags / refs / end ══════════════════════════════════════════════════ */
+.article-tags {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: clamp(34px, 4vw, 52px);
+  padding-top: 22px;
+  border-top: 1px solid var(--ak-border);
+}
+
+.article-tags > .blog-overline { padding-top: 5px; }
+
+.article-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
 .article-references {
-  margin-top: 32px;
+  margin-top: 30px;
+  padding: 18px 20px;
+  border: 1px solid var(--ak-border);
+  background: var(--ak-bg-surface);
 }
 
-.refs-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, .6);
+.references-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
   margin-bottom: 12px;
 }
 
-.refs-list {
-  padding-left: 20px;
-
-  li {
-    font-size: 13px;
-    margin-bottom: 8px;
-    line-height: 1.5;
-  }
-
-  a {
-    color: rgba(255, 255, 255, .5);
-    transition: color .15s;
-
-    &:hover {
-      color: #8b5cf6;
-    }
-  }
-
-  .ref-publisher {
-    color: rgba(255, 255, 255, .25);
-  }
+.references-head .section-index {
+  width: 30px;
+  height: 22px;
+  font-size: 8.5px;
 }
 
-// ── End mark ──
+.references-head h3 {
+  margin: 0;
+  font-family: var(--ak-font-display);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ak-fg);
+}
+
+.refs-list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.refs-list li {
+  margin-bottom: 7px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.refs-list a {
+  color: var(--ak-fg-muted);
+  transition: color .15s;
+}
+
+.refs-list a:hover { color: var(--ak-accent); }
+.ref-publisher { color: var(--ak-fg-subtle); }
+
 .article-end {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 56px 0 40px;
-  color: rgba(139, 92, 246, .45);
-  font-size: 10px;
-  letter-spacing: .2em;
-  font-family: 'JetBrains Mono', monospace;
-
-  &::before,
-  &::after {
-    content: '';
-    height: 1px;
-    flex: 1;
-    background: linear-gradient(90deg, transparent, rgba(139, 92, 246, .2));
-  }
-  &::after { background: linear-gradient(90deg, rgba(139, 92, 246, .2), transparent); }
-  span { margin: 0 16px; }
+  gap: 14px;
+  margin: 50px 0 34px;
+  color: var(--ak-accent);
+  font-family: var(--ak-font-mono);
+  font-size: 8.5px;
+  letter-spacing: .18em;
+  opacity: .55;
 }
 
-// ── Author card ──
+.article-end::before,
+.article-end::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, var(--ak-border-strong));
+}
+
+.article-end::after { background: linear-gradient(90deg, var(--ak-border-strong), transparent); }
+
+/* ══ Author card ════════════════════════════════════════════════════════ */
 .author-card {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 20px 22px;
-  border-radius: 14px;
-  border: 1px solid rgba(139, 92, 246, .16);
-  background: linear-gradient(135deg, rgba(139, 92, 246, .06), rgba(255, 255, 255, .015));
+  gap: 15px;
+  padding: 16px 18px;
+  overflow: hidden;
+  border: 1px solid var(--ak-border);
+  background:
+    linear-gradient(110deg, var(--ak-accent-subtle), transparent 48%),
+    var(--ak-bg-surface);
 }
 
-.author-avatar-wrap { flex-shrink: 0; }
+.author-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--ak-accent);
+}
+
+.author-avatar-wrap { flex: none; }
 
 .author-card-avatar {
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  object-fit: cover;
   display: block;
-  border: 1px solid rgba(255, 255, 255, .14);
-  background: #0d141f;
+  width: 50px;
+  height: 50px;
+  object-fit: cover;
+  border: 1px solid var(--ak-accent-muted);
+  background: var(--ak-bg-inset);
 }
 
 .author-card-info {
   flex: 1;
   min-width: 0;
-
-  h4 { font-size: 15px; color: #fff; font-weight: 700; }
 }
 
-.author-card-label {
-  display: block;
-  font-size: 11px;
-  color: var(--text-faint);
-  margin-bottom: 3px;
+.author-card-info h4 {
+  margin: 4px 0 0;
+  font-family: var(--ak-font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ak-fg);
 }
 
-.author-card-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 7px 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, .1);
-  font-size: 12px;
-  color: var(--text-dim);
-  transition: all .15s;
-
-  &:hover {
-    color: var(--accent);
-    border-color: rgba(139, 92, 246, .35);
-    background: rgba(139, 92, 246, .06);
-  }
-}
-
-// ── Prev / Next ──
+/* ══ Prev / next ════════════════════════════════════════════════════════ */
 .post-nav {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  margin-top: 20px;
+  gap: 9px;
+  margin-top: 14px;
 }
+
+.post-nav > :only-child { grid-column: 1 / -1; }
 
 .post-nav-item {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 7px;
   min-width: 0;
-  padding: 16px 18px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, .02);
+  padding: 14px 16px;
+  border: 1px solid var(--ak-border);
+  background: var(--ak-bg-surface);
   text-align: left;
-  transition: all .2s;
+  transition: border-color .18s, background .18s, transform .18s var(--blog-ease);
+}
 
-  &:hover {
-    border-color: rgba(139, 92, 246, .3);
-    background: rgba(139, 92, 246, .05);
-    transform: translateY(-2px);
-    .post-nav-title { color: #fff; }
-  }
+.post-nav-item:hover {
+  border-color: var(--ak-accent-muted);
+  background: var(--ak-bg-surface-2);
+  transform: translateY(-2px);
+}
 
-  &.next { align-items: flex-end; text-align: right; }
+.post-nav-item.next {
+  align-items: flex-end;
+  text-align: right;
 }
 
 .post-nav-label {
-  font-size: 11px;
-  color: var(--accent);
+  font-family: var(--ak-font-label);
+  font-size: 9px;
   font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ak-accent);
 }
 
 .post-nav-title {
-  font-size: 13px;
-  color: var(--text-dim);
-  line-height: 1.5;
+  overflow: hidden;
+  font-family: var(--ak-font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ak-fg-secondary);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
   -webkit-box-orient: vertical;
-  overflow: hidden;
-  transition: color .2s;
+  transition: color .15s;
 }
 
-// ── Related ──
-.related-section {
-  padding-top: 72px;
-}
+.post-nav-item:hover .post-nav-title { color: var(--ak-fg); }
 
-.section-kicker {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: .16em;
-  text-transform: uppercase;
-  color: rgba(139, 92, 246, .7);
-  font-family: 'JetBrains Mono', monospace;
-  margin-bottom: 8px;
-}
-
-.section-header { margin-bottom: 20px; }
-
-.section-title {
-  font-size: 20px;
-  font-weight: 700;
-  color: #fff;
-  position: relative;
-  display: inline-block;
-
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: -5px;
-    left: 0;
-    width: 38px;
-    height: 3px;
-    border-radius: 2px;
-    background: linear-gradient(90deg, #8b5cf6, transparent);
-  }
-}
+/* ══ Related ════════════════════════════════════════════════════════════ */
+.related-section { padding-top: clamp(56px, 6vw, 88px); }
 
 .related-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .related-card {
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, .02);
   overflow: hidden;
+  border: 1px solid var(--ak-border);
+  background: var(--ak-bg-surface);
   cursor: pointer;
-  transition: all .2s;
+  transition: transform .2s var(--blog-ease), border-color .2s, box-shadow .2s;
+}
 
-  &:hover {
-    transform: translateY(-3px);
-    border-color: rgba(139, 92, 246, .3);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, .25);
-
-    .related-cover img { transform: scale(1.05); }
-    .related-body h3 { color: var(--accent); }
-  }
+.related-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--ak-accent-muted);
+  box-shadow: var(--blog-shadow-2);
 }
 
 .related-cover {
-  height: 110px;
+  position: relative;
+  height: 120px;
   overflow: hidden;
-  background: linear-gradient(145deg, #14202a, #0d1119);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  img { width: 100%; height: 100%; object-fit: cover; transition: transform .35s; }
+  background:
+    radial-gradient(circle at 30% 20%, var(--ak-accent-subtle), transparent 60%),
+    var(--ak-bg-inset);
+  border-bottom: 1px solid var(--ak-border);
 }
 
+.related-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .35s var(--blog-ease);
+}
+
+.related-card:hover .related-cover img { transform: scale(1.045); }
+
 .related-fallback {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  color: rgba(196, 181, 253, .45);
-
-  span {
-    font-size: 10px;
-    letter-spacing: .18em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, .3);
-  }
+  justify-content: center;
+  gap: 3px;
 }
 
-.related-body {
-  padding: 14px 16px;
-
-  h3 {
-    font-size: 13.5px;
-    font-weight: 600;
-    color: #fff;
-    line-height: 1.5;
-    margin: 6px 0;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    transition: color .2s;
-  }
+.related-fallback span {
+  font-family: var(--ak-font-display);
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--ak-accent-muted);
+  opacity: .8;
 }
+
+.related-fallback i {
+  font-family: var(--ak-font-mono);
+  font-size: 7.5px;
+  font-style: normal;
+  letter-spacing: .12em;
+  color: var(--ak-fg-subtle);
+  text-transform: uppercase;
+}
+
+.related-body { padding: 12px 14px 14px; }
 
 .related-cat {
-  font-size: 10px;
-  color: var(--accent);
+  font-family: var(--ak-font-mono);
+  font-size: 8px;
+  letter-spacing: .08em;
+  color: var(--ak-accent);
   text-transform: uppercase;
-  letter-spacing: .06em;
 }
+
+.related-body h3 {
+  margin: 5px 0 7px;
+  overflow: hidden;
+  font-family: var(--ak-font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ak-fg);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  transition: color .15s;
+}
+
+.related-card:hover .related-body h3 { color: var(--ak-accent); }
 
 .related-date {
-  font-size: 11px;
-  color: rgba(255, 255, 255, .3);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--ak-font-mono);
+  font-size: 8.5px;
+  color: var(--ak-fg-subtle);
 }
 
-// ── States ──
-.loading-state {
+/* ══ States ═════════════════════════════════════════════════════════════ */
+.state-panel {
   display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  padding: 120px 0;
+  gap: 12px;
+  min-height: 360px;
+  padding: 38px 20px;
+  font-family: var(--ak-font-mono);
+  font-size: 10px;
+  letter-spacing: .1em;
+  color: var(--ak-fg-muted);
+  text-transform: uppercase;
 }
 
-.loader {
-  width: 32px;
-  height: 32px;
-  border: 2px solid rgba(255, 255, 255, .06);
-  border-top-color: #8b5cf6;
+.state-spinner {
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--ak-border);
+  border-top-color: var(--ak-accent);
   border-radius: 50%;
-  animation: spin .6s linear infinite;
+  animation: blog-spin .7s linear infinite;
 }
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
+.state-mark {
+  font-family: var(--ak-font-display);
+  font-size: 38px;
+  line-height: 1;
+  color: var(--ak-accent);
+  opacity: .7;
 }
 
-.error-state {
-  padding: 120px 0;
+.state-panel p {
+  margin: 0;
+  font-family: var(--ak-font-body);
+  font-size: 13px;
+  line-height: 1.6;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ak-fg-muted);
   text-align: center;
-  color: rgba(255, 255, 255, .5);
-
-  .back-link {
-    display: inline-block;
-    margin-top: 16px;
-    padding: 8px 20px;
-    border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, .1);
-    color: #8b5cf6;
-    font-size: 13px;
-    transition: all .15s;
-
-    &:hover {
-      background: rgba(139, 92, 246, .08);
-      border-color: rgba(139, 92, 246, .2);
-    }
-  }
 }
 
-// ── Responsive ──
-@media (max-width: 768px) {
-  .article-header {
-    padding: 28px 0 24px;
-  }
+.state-panel--error .state-mark { color: var(--ak-danger); }
 
-  .article-kicker { margin-bottom: 10px; }
+/* ══ Responsive ═════════════════════════════════════════════════════════ */
+@media (max-width: 1080px) {
+  .article-sidebar { width: 248px; }
+}
+
+@media (max-width: 900px) {
+  .article-header-grid { grid-template-columns: 1fr; align-items: start; }
+  .doc-panel { width: min(100%, 480px); }
+  .article-layout { flex-direction: column; gap: 26px; }
+  .article-sidebar { display: none; }
+  .article-body { max-width: 100%; }
+}
+
+@media (max-width: 680px) {
+  .article-page { padding-bottom: 76px; }
+  .article-header { padding: 22px 0 26px; }
+  .header-top { gap: 9px; margin-bottom: 18px; }
+  .article-title { font-size: clamp(27px, 7.5vw, 40px); }
+  .article-subtitle { font-size: 13px; }
+  .article-meta { gap: 10px; margin-top: 16px; }
+  .meta-id { display: none; }
 
   .cover-wrap { padding-top: 20px; }
-  .article-cover { height: 180px; border-radius: 12px; }
+  .article-cover { aspect-ratio: 1.9 / 1; max-height: 260px; }
 
-  .author-card { padding: 16px; gap: 12px; }
-  .author-card-link { display: none; }
+  .related-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .related-cover { height: 96px; }
+  .related-body h3 { font-size: 13px; }
 
-  .post-nav { grid-template-columns: 1fr; gap: 10px; }
+  .article-tags { flex-direction: column; gap: 8px; }
+  .article-references { padding: 14px 15px; }
+  .author-card { padding: 14px; gap: 11px; }
+  .author-card-avatar { width: 42px; height: 42px; }
+
+  .post-nav { grid-template-columns: 1fr; gap: 7px; }
   .post-nav-item.next { align-items: flex-start; text-align: left; }
 
-  .related-section { padding-top: 52px; }
-  .related-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .related-cover { height: 90px; }
-
-  .header-top {
-    margin-bottom: 12px;
-  }
-
-  .breadcrumb {
-    margin-bottom: 14px;
-    font-size: 12px;
-    flex-wrap: wrap;
-  }
-
-  .article-title {
-    font-size: clamp(20px, 5vw, 28px);
-  }
-
-  .article-subtitle {
-    font-size: 14px;
-  }
-
-  .article-meta {
-    gap: 12px;
-    margin-top: 14px;
-    font-size: 12px;
-  }
-
-  .article-layout {
-    flex-direction: column;
-    gap: 24px;
-    padding-top: 24px;
-  }
-
-  .article-body {
-    max-width: 100%;
-  }
-
-  :deep(.article-content) {
-    font-size: 15px;
-    line-height: 1.75;
-
-    h2 { font-size: 20px; }
-    h3 { font-size: 17px; }
-    h4 { font-size: 15px; }
-
-    pre {
-      padding: 14px;
-      margin: 1em 0;
-      // 允许代码块横向滚动而非溢出
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-
-      code {
-        font-size: 13px;
-      }
-    }
-
-    blockquote {
-      padding: 10px 14px;
-      margin: 1em 0;
-    }
-
-    ul, ol {
-      padding-left: 20px;
-    }
-
-    table {
-      font-size: 13px;
-      display: block;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    img {
-      border-radius: 8px;
-    }
-  }
-
-  .article-tags,
-  .article-references {
-    margin-top: 28px;
-  }
-
-  .loading-state,
-  .error-state {
-    padding: 80px 0;
-  }
+  .state-panel { min-height: 280px; }
 }
 
-@media (max-width: 480px) {
-  .article-header {
-    padding: 20px 0 18px;
-  }
-
-  .article-cover { height: 140px; }
+@media (max-width: 440px) {
   .related-grid { grid-template-columns: 1fr; }
-
-  .article-title {
-    font-size: 20px;
-  }
-
-  :deep(.article-content) {
-    font-size: 14.5px;
-
-    pre {
-      padding: 12px;
-      border-radius: 8px;
-    }
-  }
+  .related-cover { height: 110px; }
+  .author-card .blog-btn { display: none; }
 }
 </style>

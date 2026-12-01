@@ -1,108 +1,165 @@
 <template>
   <div class="category-page">
-    <div v-if="loading" class="container loading-state">
-      <div class="loader"></div>
+    <div v-if="loading" class="blog-container state-panel">
+      <span class="state-spinner"></span>
+      <span>LOADING DOSSIER…</span>
     </div>
 
-    <div v-else-if="error" class="container error-state">
+    <div v-else-if="error" class="blog-container state-panel state-panel--error">
+      <span class="state-mark">!</span>
       <p>{{ error }}</p>
-      <router-link to="/blog/" class="back-link">{{ $t('blog.backHome') }}</router-link>
+      <router-link to="/blog/" class="blog-btn blog-btn--outline blog-btn--sm">{{ $t('blog.backHome') }}</router-link>
     </div>
 
     <template v-else>
-      <!-- Category Header -->
+      <!-- ══ Category header ══ -->
       <header class="category-header">
-        <div class="container header-content">
-          <div class="header-top">
-            <button class="back-btn" @click="goBack">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        <div class="category-grid-bg" aria-hidden="true"></div>
+        <div class="category-halftone" aria-hidden="true"></div>
+        <span class="category-watermark" aria-hidden="true">{{ (currentCategory?.name || pathParts[pathParts.length - 1] || 'A').slice(0, 1) }}</span>
+
+        <div class="blog-container header-grid">
+          <div class="header-main">
+            <button class="back-btn" type="button" @click="goBack">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
               {{ $t('common.back') }}
             </button>
+
+            <div class="breadcrumb">
+              <router-link to="/blog/" class="breadcrumb-link">{{ $t('blog.home') }}</router-link>
+              <span class="breadcrumb-sep">/</span>
+              <span v-for="(part, i) in pathParts" :key="i">
+                <template v-if="i < pathParts.length - 1">
+                  <span class="breadcrumb-current">{{ part }}</span>
+                  <span class="breadcrumb-sep">/</span>
+                </template>
+                <span v-else class="breadcrumb-active">{{ part }}</span>
+              </span>
+            </div>
+
+            <div class="section-kicker">// CATEGORY DOSSIER</div>
+
+            <div class="cat-title-row">
+              <h1 class="cat-title">{{ currentCategory?.name || pathParts[pathParts.length - 1] }}</h1>
+              <span class="cat-count-badge">{{ $t('blog.articleCount', { count: articles.length }) }}</span>
+            </div>
+
+            <p v-if="currentCategory?.description" class="cat-desc">{{ currentCategory.description }}</p>
+            <p v-else class="cat-desc cat-desc--muted">ARCHIVE NODE / {{ pathParts.join(' / ') || 'ROOT' }}</p>
           </div>
-          <div class="breadcrumb">
-            <router-link to="/blog/" class="breadcrumb-link">{{ $t('blog.home') }}</router-link>
-            <span class="breadcrumb-sep">/</span>
-            <span v-for="(part, i) in pathParts" :key="i">
-              <template v-if="i < pathParts.length - 1">
-                <span class="breadcrumb-current">{{ part }}</span>
-                <span class="breadcrumb-sep">/</span>
-              </template>
-              <span v-else class="breadcrumb-active">{{ part }}</span>
-            </span>
-          </div>
-          <div class="section-kicker">// CATEGORY</div>
-          <div class="cat-title-row">
-            <h1 class="cat-title">{{ currentCategory?.name || pathParts[pathParts.length - 1] }}</h1>
-            <span class="cat-count-badge">{{ $t('blog.articleCount', { count: articles.length }) }}</span>
-          </div>
-          <p v-if="currentCategory?.description" class="cat-desc">{{ currentCategory.description }}</p>
+
+          <aside class="cat-info-panel">
+            <div class="cat-info-head">
+              <span>CATEGORY DATA</span>
+              <span>#{{ String(pathParts.length).padStart(2, '0') }}</span>
+            </div>
+            <div class="cat-info-grid">
+              <div>
+                <span class="cat-info-value">{{ articles.length }}</span>
+                <span class="cat-info-label">ARTICLES</span>
+              </div>
+              <div>
+                <span class="cat-info-value">{{ currentCategory?.children?.length || 0 }}</span>
+                <span class="cat-info-label">SUBDIRS</span>
+              </div>
+              <div class="cat-info-wide">
+                <span class="cat-info-value cat-info-value--date">{{ lastUpdated || '—' }}</span>
+                <span class="cat-info-label">LAST UPDATE</span>
+              </div>
+            </div>
+            <div class="cat-info-foot">
+              <span class="barcode" aria-hidden="true"></span>
+              <span>PATH / {{ pathParts.join(' / ') || 'ROOT' }}</span>
+            </div>
+          </aside>
         </div>
       </header>
 
-      <!-- Sub-categories -->
-      <div v-if="currentCategory?.children?.length" class="container sub-section">
-        <div class="section-header">
-          <div>
-            <div class="section-kicker">01 / DIRECTORIES</div>
+      <!-- ══ Sub-categories ══ -->
+      <div v-if="currentCategory?.children?.length" class="blog-container sub-section">
+        <div class="section-head">
+          <span class="section-index">01</span>
+          <div class="section-title-group">
+            <span class="section-overline">DIRECTORIES</span>
             <h2 class="section-title">{{ $t('blog.subCategories') }}</h2>
           </div>
+          <span class="section-rule"></span>
+          <span class="section-note">{{ currentCategory.children.length }} NODES</span>
         </div>
+
         <div class="sub-categories">
-          <div
+          <button
             v-for="(sub, si) in currentCategory.children"
             :key="sub.path"
             class="sub-cat-card"
-            :style="{ animationDelay: `${si * 0.06}s` }"
+            type="button"
+            :style="{ animationDelay: `${si * 0.05}s` }"
             @click="navigateTo(sub)"
           >
-            <div class="sub-cat-icon">
-              <svg v-if="sub.type === 'folder'" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
-              <svg v-else viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-            </div>
-            <div class="sub-cat-info">
+            <span class="sub-cat-index">{{ String(si + 1).padStart(2, '0') }}</span>
+            <span class="sub-cat-icon">
+              <svg v-if="sub.type === 'folder'" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              <svg v-else viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </span>
+            <span class="sub-cat-info">
               <span class="sub-cat-name">{{ sub.title || sub.name }}</span>
               <span v-if="sub.description" class="sub-cat-desc">{{ sub.description }}</span>
-            </div>
-            <svg class="sub-cat-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </div>
+              <span v-else class="sub-cat-desc">{{ sub.type === 'folder' ? 'DIRECTORY NODE' : 'DOCUMENT NODE' }}</span>
+            </span>
+            <svg class="sub-cat-arrow" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
         </div>
       </div>
 
-      <!-- Articles in this category -->
-      <div v-if="articles.length" class="container articles-section">
-        <div class="section-header">
-          <div>
-            <div class="section-kicker">{{ currentCategory?.children?.length ? '02' : '01' }} / ARTICLES</div>
+      <!-- ══ Articles ══ -->
+      <div v-if="articles.length" class="blog-container articles-section">
+        <div class="section-head">
+          <span class="section-index">{{ currentCategory?.children?.length ? '02' : '01' }}</span>
+          <div class="section-title-group">
+            <span class="section-overline">ARCHIVE ENTRIES</span>
             <h2 class="section-title">{{ $t('blog.articlesTitle') }}</h2>
           </div>
-          <span class="articles-total">{{ $t('blog.articleCount', { count: articles.length }) }}</span>
+          <span class="section-rule"></span>
+          <span class="section-note">{{ $t('blog.articleCount', { count: articles.length }) }}</span>
         </div>
+
         <div class="articles-list">
           <article
             v-for="(article, ai) in articles"
             :key="article.path"
             class="article-row"
-            :style="{ animationDelay: `${ai * 0.04}s` }"
+            role="link"
+            tabindex="0"
+            :style="{ animationDelay: `${ai * 0.035}s` }"
             @click="openArticle(article)"
+            @keydown.enter.prevent="openArticle(article)"
+            @keydown.space.prevent="openArticle(article)"
           >
             <span class="row-index">{{ String(ai + 1).padStart(2, '0') }}</span>
+
             <div class="row-body">
+              <div class="row-top">
+                <span class="row-cat">{{ article.category.split('/')[0] }}</span>
+                <span class="row-date">{{ formatDate(article.created) }}</span>
+              </div>
               <h3 class="row-title">{{ article.title }}</h3>
               <p v-if="article.description" class="row-desc">{{ article.description }}</p>
-              <div class="row-meta">
-                <span class="row-date">{{ formatDate(article.created) }}</span>
-                <span v-if="article.tags?.length" class="row-tags">
-                  <span v-for="tag in article.tags.slice(0, 3)" :key="tag" class="mini-tag">{{ tag }}</span>
-                </span>
+              <div v-if="article.tags?.length" class="row-tags">
+                <span v-for="tag in article.tags.slice(0, 4)" :key="tag" class="blog-tag">{{ tag }}</span>
               </div>
             </div>
-            <svg class="row-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+
+            <span class="row-arrow">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </span>
           </article>
         </div>
       </div>
 
-      <div v-else class="container empty-state">
+      <div v-else class="blog-container empty-state">
+        <span class="state-mark">⌕</span>
         <p>{{ $t('blog.categoryEmpty') }}</p>
+        <router-link to="/blog/" class="blog-btn blog-btn--outline blog-btn--sm">{{ $t('blog.backHome') }}</router-link>
       </div>
     </template>
   </div>
@@ -140,9 +197,16 @@ const currentCategory = computed<CategoryNode | null>(() => {
 const articles = computed<ArticleListItem[]>(() => {
   if (!currentCategory.value) return []
   const flat = store.flattenArticles(currentCategory.value.children || [])
-  // Only include documents directly under this category
   const path = normalizePath(route.params.path)
   return flat.filter(a => a.category === path || a.category.startsWith(path + '/'))
+})
+
+const lastUpdated = computed(() => {
+  let latest = ''
+  for (const a of articles.value) {
+    if (a.created && a.created > latest) latest = a.created
+  }
+  return latest ? formatDate(latest) : ''
 })
 
 function findNode(nodes: CategoryNode[], targetPath: string): CategoryNode | null {
@@ -159,10 +223,8 @@ function findNode(nodes: CategoryNode[], targetPath: string): CategoryNode | nul
 function formatDate(date: string): string {
   if (!date) return ''
   const d = new Date(date)
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}/${m}/${day}`
+  if (Number.isNaN(d.getTime())) return date
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`
 }
 
 function navigateTo(node: CategoryNode) {
@@ -204,186 +266,306 @@ onMounted(init)
 
 <style lang="scss" scoped>
 .category-page {
-  padding-bottom: 80px;
+  padding-bottom: 96px;
 }
 
-// ── Header ──
+/* ══ Header ═════════════════════════════════════════════════════════════ */
 .category-header {
   position: relative;
-  padding: 52px 0 44px;
-  background:
-    radial-gradient(ellipse 500px 240px at 20% 0%, rgba(139, 92, 246, .1), transparent 70%),
-    radial-gradient(ellipse 360px 200px at 80% 20%, rgba(99, 102, 241, .05), transparent 70%);
-  border-bottom: 1px solid rgba(255, 255, 255, .05);
   overflow: hidden;
+  padding: clamp(34px, 5vw, 66px) 0 clamp(36px, 5vw, 62px);
+  border-bottom: 1px solid var(--ak-border);
 }
 
-.section-kicker {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: .16em;
-  text-transform: uppercase;
-  color: rgba(139, 92, 246, .7);
-  font-family: 'JetBrains Mono', monospace;
-  margin-bottom: 8px;
+.category-grid-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--blog-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--blog-grid-line) 1px, transparent 1px);
+  background-size: 52px 52px;
+  mask-image: linear-gradient(to bottom, #000, transparent 92%);
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 92%);
 }
 
-.section-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  margin-bottom: 20px;
+.category-halftone {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 40%;
+  height: 100%;
+  pointer-events: none;
+  background-image: radial-gradient(circle, var(--ak-fg-subtle) 1px, transparent 1px);
+  background-size: 11px 11px;
+  opacity: .12;
+  mask-image: radial-gradient(ellipse at 70% 30%, #000, transparent 70%);
+  -webkit-mask-image: radial-gradient(ellipse at 70% 30%, #000, transparent 70%);
 }
 
-.section-title {
-  font-size: 20px;
+.category-watermark {
+  position: absolute;
+  right: -1vw;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--ak-font-display);
+  font-size: clamp(180px, 24vw, 340px);
   font-weight: 700;
-  color: #fff;
-  position: relative;
-  display: inline-block;
-
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: -5px;
-    left: 0;
-    width: 38px;
-    height: 3px;
-    border-radius: 2px;
-    background: linear-gradient(90deg, #8b5cf6, transparent);
-  }
+  line-height: .8;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--ak-border-strong);
+  opacity: .18;
+  pointer-events: none;
+  user-select: none;
 }
 
-.cat-title-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
+.header-grid {
   position: relative;
   z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 286px;
+  gap: clamp(26px, 4vw, 56px);
+  align-items: center;
 }
 
-.cat-count-badge {
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(139, 92, 246, .25);
-  background: rgba(139, 92, 246, .08);
-  color: var(--accent);
-  font-size: 11px;
-  font-family: 'JetBrains Mono', monospace;
-}
-
-.header-top {
-  margin-bottom: 16px;
-}
+.header-main { min-width: 0; }
 
 .back-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 6px 12px;
-  border: none;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, .04);
-  color: rgba(255, 255, 255, .5);
-  font-size: 13px;
-  cursor: pointer;
-  transition: all .15s;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--ak-border);
+  background: var(--ak-bg-surface);
+  color: var(--ak-fg-muted);
+  font-size: 11.5px;
+  transition: color .15s, border-color .15s, background .15s;
+}
 
-  &:hover {
-    background: rgba(255, 255, 255, .08);
-    color: rgba(255, 255, 255, .8);
-  }
+.back-btn:hover {
+  color: var(--ak-fg);
+  border-color: var(--ak-fg-muted);
+  background: var(--ak-bg-surface-2);
 }
 
 .breadcrumb {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-bottom: 16px;
-  font-size: 13px;
+  margin: 15px 0 18px;
+  font-family: var(--ak-font-mono);
+  font-size: 9.5px;
+  letter-spacing: .05em;
+  text-transform: uppercase;
 }
 
-.breadcrumb-link {
-  color: rgba(255, 255, 255, .4);
-  transition: color .15s;
-  &:hover { color: #8b5cf6; }
+.breadcrumb-link { color: var(--ak-accent); }
+.breadcrumb-link:hover { color: var(--ak-accent-hover); }
+.breadcrumb-sep { color: var(--ak-fg-subtle); }
+.breadcrumb-current { color: var(--ak-fg-subtle); }
+.breadcrumb-active { color: var(--ak-fg-muted); }
+
+.section-kicker {
+  margin-bottom: 9px;
+  font-family: var(--ak-font-label);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--ak-accent);
 }
 
-.breadcrumb-sep {
-  color: rgba(255, 255, 255, .15);
-}
-
-.breadcrumb-current {
-  color: rgba(255, 255, 255, .3);
-}
-
-.breadcrumb-active {
-  color: rgba(255, 255, 255, .6);
+.cat-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  position: relative;
+  z-index: 1;
 }
 
 .cat-title {
-  font-size: clamp(24px, 4vw, 32px);
-  font-weight: 800;
-  color: #fff;
-  margin-bottom: 8px;
+  margin: 0;
+  font-family: var(--ak-font-display);
+  font-size: clamp(34px, 4.6vw, 62px);
+  font-weight: 700;
+  line-height: .95;
+  letter-spacing: -.015em;
+  color: var(--ak-fg);
+}
+
+.cat-count-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--ak-accent-muted);
+  background: var(--ak-accent-subtle);
+  color: var(--ak-accent);
+  font-family: var(--ak-font-mono);
+  font-size: 9.5px;
 }
 
 .cat-desc {
-  font-size: 15px;
-  color: rgba(255, 255, 255, .45);
-  max-width: 600px;
+  max-width: 640px;
+  margin: 14px 0 0;
+  font-size: 13.5px;
+  line-height: 1.8;
+  color: var(--ak-fg-muted);
 }
 
-.cat-count {
-  font-size: 14px;
-  color: rgba(255, 255, 255, .35);
+.cat-desc--muted {
+  font-family: var(--ak-font-mono);
+  font-size: 9.5px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ak-fg-subtle);
 }
 
-// ── Sub Categories ──
-.sub-section {
-  padding-top: 40px;
-  padding-bottom: 8px;
+/* Category data panel */
+.cat-info-panel {
+  position: relative;
+  border: 1px solid var(--ak-border);
+  background: var(--ak-bg-surface);
+  box-shadow: var(--blog-shadow-2);
 }
+
+.cat-info-panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-style: solid;
+  border-width: 10px 10px 0 0;
+  border-color: var(--ak-accent) transparent transparent transparent;
+}
+
+.cat-info-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--ak-border);
+  background: var(--ak-bg-surface-2);
+  font-family: var(--ak-font-label);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .18em;
+  color: var(--ak-fg-muted);
+}
+
+.cat-info-head span:last-child { color: var(--ak-accent); font-family: var(--ak-font-mono); }
+
+.cat-info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.cat-info-grid > div {
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--ak-border-subtle);
+}
+
+.cat-info-grid > div:nth-child(odd) { border-right: 1px solid var(--ak-border-subtle); }
+.cat-info-wide { grid-column: 1 / -1; border-right: 0 !important; }
+
+.cat-info-value {
+  display: block;
+  font-family: var(--ak-font-display);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ak-fg);
+}
+
+.cat-info-value--date { font-size: 17px; }
+
+.cat-info-label {
+  display: block;
+  margin-top: 5px;
+  font-family: var(--ak-font-mono);
+  font-size: 7.5px;
+  letter-spacing: .1em;
+  color: var(--ak-fg-subtle);
+}
+
+.cat-info-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 14px;
+  background: var(--ak-bg-inset);
+}
+
+.cat-info-foot span:last-child {
+  overflow: hidden;
+  font-family: var(--ak-font-mono);
+  font-size: 7.5px;
+  letter-spacing: .08em;
+  color: var(--ak-fg-subtle);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barcode {
+  flex: none;
+  width: 64px;
+  height: 14px;
+  background: repeating-linear-gradient(90deg, var(--ak-fg-muted) 0 1px, transparent 1px 3px, var(--ak-fg-muted) 3px 5px, transparent 5px 8px);
+  opacity: .3;
+}
+
+/* ══ Sections ═══════════════════════════════════════════════════════════ */
+.sub-section { padding-top: clamp(46px, 5vw, 72px); }
+.articles-section { padding-top: clamp(46px, 5vw, 72px); }
 
 .sub-categories {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
 }
 
 .sub-cat-card {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 16px 18px;
-  border-radius: 12px;
-  animation: card-in .35s ease both;
-  background: rgba(255, 255, 255, .025);
-  border: 1px solid var(--border);
-  cursor: pointer;
-  transition: all .2s;
+  gap: 13px;
+  padding: 14px 16px;
+  border: 1px solid var(--ak-border);
+  background: var(--ak-bg-surface);
+  color: var(--ak-fg-secondary);
+  text-align: left;
+  animation: row-in .4s var(--blog-ease) both;
+  transition: transform .2s var(--blog-ease), border-color .2s, background .2s, box-shadow .2s;
+}
 
-  &:hover {
-    background: rgba(139, 92, 246, .05);
-    border-color: rgba(139, 92, 246, .28);
-    transform: translateY(-3px);
-    box-shadow: 0 10px 26px rgba(0, 0, 0, .22);
+.sub-cat-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--ak-accent-muted);
+  background: var(--ak-bg-surface-2);
+  box-shadow: var(--blog-shadow-2);
+}
 
-    .sub-cat-arrow { color: var(--accent); transform: translateX(3px); }
-  }
+.sub-cat-index {
+  flex: none;
+  width: 22px;
+  font-family: var(--ak-font-mono);
+  font-size: 9.5px;
+  color: var(--ak-fg-subtle);
 }
 
 .sub-cat-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background: rgba(139, 92, 246, .08);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  color: #8b5cf6;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 1px solid var(--ak-accent-muted);
+  background: var(--ak-accent-subtle);
+  color: var(--ak-accent);
 }
 
 .sub-cat-info {
@@ -393,289 +575,252 @@ onMounted(init)
 
 .sub-cat-name {
   display: block;
-  font-size: 15px;
-  font-weight: 600;
-  color: #fff;
-  margin-bottom: 2px;
+  overflow: hidden;
+  font-family: var(--ak-font-display);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ak-fg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sub-cat-desc {
   display: block;
-  font-size: 13px;
-  color: rgba(255, 255, 255, .4);
-  white-space: nowrap;
+  margin-top: 4px;
   overflow: hidden;
+  font-family: var(--ak-font-mono);
+  font-size: 8.5px;
+  letter-spacing: .04em;
+  color: var(--ak-fg-subtle);
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sub-cat-arrow {
-  flex-shrink: 0;
-  color: rgba(255, 255, 255, .2);
-  transition: all .2s;
+  flex: none;
+  color: var(--ak-fg-subtle);
+  transition: color .15s, transform .15s;
 }
 
-// ── Articles List ──
-.articles-section {
-  padding-top: 48px;
+.sub-cat-card:hover .sub-cat-arrow {
+  color: var(--ak-accent);
+  transform: translateX(2px);
 }
 
-.articles-total {
-  font-size: 12px;
-  color: rgba(255, 255, 255, .35);
-  font-family: 'JetBrains Mono', monospace;
-}
-
+/* ══ Article rows ═══════════════════════════════════════════════════════ */
 .articles-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .article-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 16px 20px;
-  border-radius: 12px;
-  animation: card-in .35s ease both;
-  background: rgba(255, 255, 255, .02);
-  border: 1px solid var(--border);
+  padding: 15px 18px;
+  border: 1px solid var(--ak-border);
+  background: var(--ak-bg-surface);
   cursor: pointer;
-  transition: all .2s;
+  animation: row-in .4s var(--blog-ease) both;
+  transition: transform .18s var(--blog-ease), border-color .18s, background .18s, box-shadow .18s;
+}
 
-  &:hover {
-    background: rgba(255, 255, 255, .045);
-    border-color: rgba(139, 92, 246, .24);
-    transform: translateX(4px);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, .2);
+.article-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--ak-accent);
+  opacity: 0;
+  transition: opacity .18s;
+}
 
-    .row-arrow { color: var(--accent); transform: translateX(3px); }
-  }
+.article-row:hover {
+  transform: translateX(3px);
+  border-color: var(--ak-accent-muted);
+  background: var(--ak-bg-surface-2);
+  box-shadow: var(--blog-shadow-1);
+}
+
+.article-row:hover::before { opacity: 1; }
+
+@keyframes row-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .row-index {
-  flex-shrink: 0;
+  flex: none;
   width: 28px;
-  font-size: 16px;
+  font-family: var(--ak-font-display);
+  font-size: 17px;
   font-weight: 700;
-  font-family: 'JetBrains Mono', monospace;
-  color: rgba(139, 92, 246, .35);
+  line-height: 1;
+  color: var(--ak-fg-subtle);
 }
 
-.row-body {
-  flex: 1;
-  min-width: 0;
+.row-body { flex: 1; min-width: 0; }
+
+.row-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 4px;
+  font-family: var(--ak-font-mono);
+  font-size: 8px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
 }
+
+.row-cat { color: var(--ak-accent); }
+.row-date { color: var(--ak-fg-subtle); }
 
 .row-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #fff;
-  margin-bottom: 4px;
-  line-height: 1.4;
+  margin: 0 0 4px;
+  overflow: hidden;
+  font-family: var(--ak-font-display);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ak-fg);
+  text-overflow: ellipsis;
+  transition: color .15s;
 }
 
+.article-row:hover .row-title { color: var(--ak-accent); }
+
 .row-desc {
-  font-size: 14px;
-  color: rgba(255, 255, 255, .45);
-  margin-bottom: 8px;
+  margin: 0 0 8px;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--ak-fg-muted);
   display: -webkit-box;
   -webkit-line-clamp: 1;
   line-clamp: 1;
   -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.row-meta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.row-date {
-  font-size: 12px;
-  color: rgba(255, 255, 255, .3);
 }
 
 .row-tags {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
 
-.mini-tag {
-  font-size: 11px;
-  padding: 1px 6px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, .04);
-  color: rgba(255, 255, 255, .35);
-}
-
 .row-arrow {
-  flex-shrink: 0;
-  color: rgba(255, 255, 255, .15);
-  transition: all .2s;
+  flex: none;
+  color: var(--ak-fg-subtle);
+  transition: color .15s, transform .15s;
 }
 
-// ── States ──
-.loading-state {
+.article-row:hover .row-arrow {
+  color: var(--ak-accent);
+  transform: translateX(3px);
+}
+
+/* ══ States ═════════════════════════════════════════════════════════════ */
+.state-panel {
   display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  padding: 120px 0;
+  gap: 12px;
+  min-height: 320px;
+  padding: 38px 20px;
+  font-family: var(--ak-font-mono);
+  font-size: 10px;
+  letter-spacing: .1em;
+  color: var(--ak-fg-muted);
+  text-transform: uppercase;
 }
 
-.loader {
-  width: 32px;
-  height: 32px;
-  border: 2px solid rgba(255, 255, 255, .06);
-  border-top-color: #8b5cf6;
+.state-spinner {
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--ak-border);
+  border-top-color: var(--ak-accent);
   border-radius: 50%;
-  animation: spin .6s linear infinite;
+  animation: blog-spin .7s linear infinite;
 }
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
+.state-mark {
+  font-family: var(--ak-font-display);
+  font-size: 38px;
+  line-height: 1;
+  color: var(--ak-accent);
+  opacity: .7;
 }
 
-@keyframes card-in {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.error-state {
-  padding: 120px 0;
+.state-panel p {
+  margin: 0;
+  font-family: var(--ak-font-body);
+  font-size: 13px;
+  line-height: 1.6;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ak-fg-muted);
   text-align: center;
-  color: rgba(255, 255, 255, .5);
-
-  .back-link {
-    display: inline-block;
-    margin-top: 16px;
-    padding: 8px 20px;
-    border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, .1);
-    color: #8b5cf6;
-    font-size: 13px;
-    transition: all .15s;
-
-    &:hover {
-      background: rgba(139, 92, 246, .08);
-      border-color: rgba(139, 92, 246, .2);
-    }
-  }
 }
+
+.state-panel--error .state-mark { color: var(--ak-danger); }
 
 .empty-state {
-  padding: 80px 0;
-  text-align: center;
-  color: rgba(255, 255, 255, .3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 280px;
+  padding: 38px 20px;
+  border: 1px dashed var(--ak-border-strong);
+  background: var(--ak-bg-surface);
 }
 
-// ── Responsive ──
-@media (max-width: 768px) {
-  .category-header {
-    padding: 28px 0 24px;
-  }
-
-  .header-top {
-    margin-bottom: 12px;
-  }
-
-  .breadcrumb {
-    margin-bottom: 12px;
-    font-size: 12px;
-    flex-wrap: wrap;
-  }
-
-  .cat-title {
-    font-size: clamp(20px, 5vw, 28px);
-  }
-
-  .cat-desc {
-    font-size: 14px;
-  }
-
-  .sub-section {
-    padding-top: 24px;
-  }
-
-  .sub-categories {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-
-  .row-index {
-    display: none;
-  }
-
-  .sub-cat-card {
-    padding: 12px 14px;
-    gap: 10px;
-
-    &:hover {
-      // 触屏避免位移
-      transform: none;
-    }
-  }
-
-  .sub-cat-icon {
-    width: 32px;
-    height: 32px;
-  }
-
-  .sub-cat-name {
-    font-size: 14px;
-  }
-
-  .sub-cat-desc {
-    font-size: 12px;
-  }
-
-  .articles-section {
-    padding-top: 24px;
-  }
-
-  .section-title {
-    font-size: 16px;
-    margin-bottom: 14px;
-  }
-
-  .article-row {
-    padding: 12px 14px;
-    gap: 10px;
-
-    &:hover {
-      transform: none;
-    }
-  }
-
-  .row-title {
-    font-size: 14.5px;
-  }
-
-  .row-desc {
-    font-size: 13px;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-  }
-
-  .row-meta {
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-
-  .loading-state,
-  .error-state,
-  .empty-state {
-    padding: 80px 0;
-  }
+.empty-state p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ak-fg-muted);
 }
 
-@media (max-width: 480px) {
-  .category-header {
-    padding: 20px 0 18px;
-  }
+/* ══ Responsive ═════════════════════════════════════════════════════════ */
+@media (max-width: 900px) {
+  .header-grid { grid-template-columns: 1fr; }
+  .cat-info-panel { width: min(100%, 480px); }
+  .cat-info-grid { grid-template-columns: 1fr 1fr 1fr; }
+  .cat-info-grid > div:nth-child(odd) { border-right: 0; }
+  .cat-info-grid > div:not(:last-child) { border-right: 1px solid var(--ak-border-subtle) !important; }
+  .cat-info-wide { grid-column: auto; }
+}
 
-  .cat-title {
-    font-size: 20px;
-  }
+@media (max-width: 680px) {
+  .category-page { padding-bottom: 72px; }
+  .category-header { padding: 24px 0 28px; }
+  .cat-title { font-size: clamp(30px, 8vw, 44px); }
+  .cat-desc { font-size: 12.5px; }
+  .cat-info-grid { grid-template-columns: 1fr 1fr; }
+  .cat-info-wide { grid-column: 1 / -1; border-right: 0 !important; }
+  .cat-info-grid > div:nth-child(2) { border-right: 0; }
+
+  .sub-categories { grid-template-columns: 1fr; gap: 7px; }
+  .sub-cat-card { padding: 12px 13px; }
+  .sub-cat-index { display: none; }
+
+  .article-row { padding: 12px 13px; gap: 10px; }
+  .article-row:hover { transform: none; }
+  .row-index { display: none; }
+  .row-title { font-size: 15px; }
+  .row-desc { -webkit-line-clamp: 2; line-clamp: 2; }
+}
+
+@media (max-width: 440px) {
+  .cat-title-row { gap: 8px; }
+  .cat-count-badge { height: 21px; font-size: 8.5px; }
+  .cat-info-grid { grid-template-columns: 1fr; }
+  .cat-info-grid > div { border-right: 0 !important; }
 }
 </style>
