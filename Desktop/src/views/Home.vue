@@ -492,7 +492,6 @@ onUnmounted(() => {
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
-  animation: wallpaper-breathe 20s ease-in-out infinite alternate;
 
   &::after {
     content: '';
@@ -500,11 +499,6 @@ onUnmounted(() => {
     inset: 0;
     background: rgba(0,0,0,.15);
   }
-}
-
-@keyframes wallpaper-breathe {
-  0% { transform: scale(1); }
-  100% { transform: scale(1.05); }
 }
 
 // ── Desktop Icons ────────────────────────

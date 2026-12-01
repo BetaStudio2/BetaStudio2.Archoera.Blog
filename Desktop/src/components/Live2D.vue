@@ -23,6 +23,7 @@ import { asset } from '@/utils/siteMode'
 
 // 预置资源位于 public/live2d 下，路径需带部署 base
 const fallbackAvatar = asset('live2d/model/雪熊少女头像.png')
+const LIVE2D_ASSET_BASE = asset('live2d/model/')
 
 const hostRef = ref<HTMLElement | null>(null)
 const useFallback = ref(false)
@@ -59,6 +60,12 @@ function isLive2DDisabled(settings: Record<string, any>): boolean {
 }
 
 let live2dMounted = false
+let live2dWidget: any = null
+
+function applyPauseState() {
+  // 标签页隐藏时停止渲染：Live2D 的 rAF 不会自己停
+  live2dWidget?.setPaused?.(document.hidden)
+}
 
 async function startLive2D() {
   if (live2dMounted) return
@@ -71,15 +78,18 @@ async function startLive2D() {
   }
 
   try {
+    // 表情文件由 viewer.bundle.js 在点击时 fetch，需要带部署 base
+    ;(window as any).__LIVE2D_ASSET_BASE = LIVE2D_ASSET_BASE
     await loadScript(SCRIPT_PATHS.core)
     await loadScript(SCRIPT_PATHS.modelBundle)
     await loadScript(SCRIPT_PATHS.viewer)
 
     const host = hostRef.value
     if (host && (window as any).WebWordLive2D) {
-      ;(window as any).WebWordLive2D.mount(host, {
+      live2dWidget = (window as any).WebWordLive2D.mount(host, {
         pointerTarget: document.body
       })
+      applyPauseState()
     }
   } catch {
     useFallback.value = true
@@ -89,12 +99,10 @@ async function startLive2D() {
 function stopLive2D() {
   live2dMounted = false
   useFallback.value = false
-  const host = hostRef.value
-  if (host && (host as any).__live2dWidget) {
-    try {
-      ;(host as any).__live2dWidget.destroy()
-    } catch { /* ignore */ }
-  }
+  try {
+    live2dWidget?.destroy?.()
+  } catch { /* ignore */ }
+  live2dWidget = null
 }
 
 // React to visibility changes — handles both initial mount and toggle
@@ -139,6 +147,7 @@ function onWelcomeDone() {
 
 window.addEventListener('live2d-settings-changed', onSettingsChanged)
 window.addEventListener('desktop-welcome-done', onWelcomeDone)
+document.addEventListener('visibilitychange', applyPauseState)
 
 // 兜底：若 Home 组件未渲染（例如路由直接跳其他页），3s 后强制视为欢迎完成
 const fallbackTimer = window.setTimeout(onWelcomeDone, 3500)
@@ -147,6 +156,7 @@ onUnmounted(() => {
   clearTimeout(fallbackTimer)
   window.removeEventListener('live2d-settings-changed', onSettingsChanged)
   window.removeEventListener('desktop-welcome-done', onWelcomeDone)
+  document.removeEventListener('visibilitychange', applyPauseState)
   stopLive2D()
 })
 </script>

@@ -5,6 +5,22 @@
 </template>
 
 <script setup lang="ts">
+import { onMounted } from 'vue'
+
+// 低性能模式：<html class="perf-mode">，样式在下方全局表里统一收口。
+// 首屏由 index.html 的内联脚本提前加类，避免闪一下毛玻璃。
+function syncPerfMode() {
+  let enabled = false
+  try {
+    enabled = localStorage.getItem('desktop_perf_mode') === '1'
+  } catch { /* ignore */ }
+  document.documentElement.classList.toggle('perf-mode', enabled)
+}
+
+onMounted(() => {
+  syncPerfMode()
+  window.addEventListener('perf-mode-changed', syncPerfMode)
+})
 </script>
 
 <style lang="scss">
@@ -96,6 +112,51 @@ button {
   [style*="-webkit-backdrop-filter"] {
     image-rendering: -webkit-optimize-contrast;
     image-rendering: crisp-edges;
+  }
+}
+
+/* ── 低性能模式 ──
+   关闭桌面外壳的毛玻璃与动画，优先保证集显/低端设备的帧率 */
+html.perf-mode {
+  .taskbar,
+  .start-menu,
+  .calendar-popup,
+  .desktop-window,
+  .desktop-window .title-bar,
+  .settings-panel,
+  .settings-sidebar {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .taskbar,
+  .start-menu,
+  .calendar-popup {
+    background-color: rgba(10, 10, 24, .94) !important;
+  }
+
+  .desktop-window:not(.borderless) {
+    background-color: rgba(15, 15, 35, .96) !important;
+  }
+
+  .desktop-window .title-bar {
+    background-color: rgba(12, 12, 30, .94) !important;
+  }
+
+  .settings-panel {
+    background-color: rgba(12, 12, 30, .96) !important;
+  }
+}
+
+/* 用户系统级“减少动态效果”偏好：收回非必要动画 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 </style>

@@ -15,7 +15,8 @@
         'is-hiding': minimizedState === 'hiding',
         'is-restoring': minimizedState === 'restoring',
         'borderless': isBorderless,
-        'is-firefox': isFirefox
+        'is-firefox': isFirefox,
+        'is-foreground': isForeground
       }"
       :style="windowStyle"
       @mousedown="windows.bringToFront(win.id)"
@@ -105,6 +106,9 @@ const isFirefox = /Firefox|Zen|Mozilla\/5\.0.*Gecko/i.test(navigator.userAgent) 
   !/Chrome|Edg|Safari/i.test(navigator.userAgent.replace(/Mozilla|Gecko|Firefox|Zen/g, ''))
 
 const isBorderless = computed(() => props.win.id === 'webword')
+// 只有最前面的窗口才保留 backdrop-filter 毛玻璃；后台窗口用接近不透明的底色，
+// 避免每个窗口每帧都对壁纸做一次全尺寸模糊。
+const isForeground = computed(() => !props.win.minimized && props.win.zIndex === windows.nextZIndex - 1)
 // 缓存局部变量，切断 provide 对象中的闭包对响应式 props.win 的引用链
 // （避免 vite:vue deepEqual 递归遍历 props → reactive getter → 无限栈溢出）
 const _winId = props.win.id
@@ -282,7 +286,6 @@ const windowStyle = computed(() => {
       '--win-h': `${viewportH.value - 48}px`,
       '--win-scale': '1',
       zIndex: w.zIndex,
-      willChange: 'auto',
       contain: isFirefox ? 'layout style' : 'layout style paint',
     }
   }
@@ -297,7 +300,6 @@ const windowStyle = computed(() => {
     '--win-h': `${w.height}px`,
     '--win-scale': '1',
     zIndex: w.zIndex,
-    willChange: isFirefox ? 'auto' : 'transform',
     contain: isFirefox ? 'layout style' : 'layout style paint',
   }
 })
@@ -500,8 +502,22 @@ function onAfterLeave(el: Element) {
     -webkit-backdrop-filter: none;
   }
 
+  // 后台窗口不做背景模糊，用高不透明度底色保证可读性
+  &:not(.is-foreground):not(.is-dragging) {
+    background: rgba(15, 15, 35, .92);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+
+    .title-bar {
+      background: rgba(12, 12, 30, .9);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+
   &.is-dragging {
     transition: none !important;
+    will-change: transform;
   }
 
   &.is-firefox {
@@ -546,6 +562,11 @@ function onAfterLeave(el: Element) {
     calc(var(--win-ty, 0px) + var(--m-dy, 0px)),
     0
   ) scale(var(--m-scale, .85));
+
+  // 最小化后跳过内容渲染（应用状态仍保留，还原时立即可用）
+  .window-body {
+    content-visibility: hidden;
+  }
 }
 
 .desktop-window.is-restoring {

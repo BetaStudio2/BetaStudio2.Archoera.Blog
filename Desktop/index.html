@@ -3,6 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    // 首屏前应用低性能模式，避免先渲染毛玻璃再切换
+    try {
+      if (localStorage.getItem('desktop_perf_mode') === '1') {
+        document.documentElement.classList.add('perf-mode')
+      }
+    } catch (e) { /* ignore */ }
+  </script>
   <title>BetaStudio2 小栈</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='4' fill='%238b5cf6'/><text x='16' y='23' text-anchor='middle' font-size='20' font-weight='bold' fill='white' font-family='sans-serif'>B</text></svg>" />
 </head>

@@ -59,6 +59,22 @@
               </div>
 
               <div class="card">
+                <div class="card-header">{{ $t('settings.appearance.performanceCard') }}</div>
+                <div class="card-body">
+                  <div class="toggle-row">
+                    <div>
+                      <div class="toggle-title">{{ $t('settings.appearance.performanceMode') }}</div>
+                      <div class="toggle-desc">{{ $t('settings.appearance.performanceDesc') }}</div>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" v-model="perfModeEnabled" @change="onPerfModeToggle" />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
                 <div class="card-header">{{ $t('settings.appearance.language') }}</div>
                 <div class="card-body">
                   <div class="toggle-row">
@@ -169,6 +185,22 @@
                 </div>
                 <label class="switch">
                   <input type="checkbox" v-model="live2dEnabled" @change="onLive2DToggle" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">{{ $t('settings.appearance.performanceCard') }}</div>
+            <div class="card-body">
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-title">{{ $t('settings.appearance.performanceMode') }}</div>
+                  <div class="toggle-desc">{{ $t('settings.appearance.performanceDesc') }}</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" v-model="perfModeEnabled" @change="onPerfModeToggle" />
                   <span class="slider"></span>
                 </label>
               </div>
@@ -335,6 +367,23 @@ function onLive2DToggle() {
     localStorage.setItem('webword_settings', JSON.stringify(s))
   } catch { /* ignore */ }
   window.dispatchEvent(new Event('live2d-settings-changed'))
+}
+
+// ── 低性能模式 ──
+// 关闭桌面外壳的毛玻璃与动效，适合集显/低端设备或外接高分屏
+const perfModeEnabled = ref(false)
+
+onMounted(() => {
+  try {
+    perfModeEnabled.value = localStorage.getItem('desktop_perf_mode') === '1'
+  } catch { /* ignore */ }
+})
+
+function onPerfModeToggle() {
+  try {
+    localStorage.setItem('desktop_perf_mode', perfModeEnabled.value ? '1' : '0')
+  } catch { /* ignore */ }
+  window.dispatchEvent(new Event('perf-mode-changed'))
 }
 
 </script>

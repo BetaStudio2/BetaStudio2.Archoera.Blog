@@ -10,7 +10,8 @@
     "start": "node server/index.cjs",
     "export": "node scripts/export-static.mjs",
     "build:static": "node scripts/build-static.mjs",
-    "preview:static": "node scripts/serve-static.mjs"
+    "preview:static": "node scripts/serve-static.mjs",
+    "optimize:live2d": "node scripts/optimize-live2d.mjs"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",

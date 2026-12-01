@@ -71,6 +71,11 @@ import fragShaderSrcBlend from './libs/Framework/Shaders/WebGL/fragshadersrcprem
     return 'data:' + mimeType + ';base64,' + base64;
   }
 
+  function detectTextureMime(base64){
+    // WebP 的 base64 以 "UklGR" 开头（RIFF），PNG 以 "iVBORw0KGgo" 开头
+    return String(base64).slice(0, 5) === 'UklGR' ? 'image/webp' : 'image/png';
+  }
+
   function arrayBufferToJson(buffer){
     return JSON.parse(new TextDecoder().decode(new Uint8Array(buffer)));
   }
@@ -101,7 +106,8 @@ import fragShaderSrcBlend from './libs/Framework/Shaders/WebGL/fragshadersrcprem
   }
 
   function resizeCanvas(canvas){
-    var dpr = window.devicePixelRatio || 1;
+    // 挂件只有 200×300，DPR 3/4 的屏幕没必要按物理像素渲染，封顶 2
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var width = Math.max(1, Math.round(canvas.clientWidth * dpr));
     var height = Math.max(1, Math.round(canvas.clientHeight * dpr));
     if(canvas.width !== width || canvas.height !== height){
@@ -180,7 +186,7 @@ import fragShaderSrcBlend from './libs/Framework/Shaders/WebGL/fragshadersrcprem
       var renderer = this.getRenderer();
       var i;
       for(i = 0; i < this._textureKeys.length; i++){
-        var image = await loadImage(base64ToDataUrl(bundle[this._textureKeys[i]], 'image/png'));
+        var image = await loadImage(base64ToDataUrl(bundle[this._textureKeys[i]], detectTextureMime(bundle[this._textureKeys[i]])));
         var texture = createGlTexture(this._gl, image);
         renderer.bindTexture(i, texture);
       }
@@ -304,6 +310,8 @@ import fragShaderSrcBlend from './libs/Framework/Shaders/WebGL/fragshadersrcprem
       this.overlayTarget = this.options.pointerTarget || host.parentElement || host;
       this.resizeObserver = null;
       this.animationFrame = 0;
+      this._frameInterval = 1000 / 30;
+      this._lastFrameTime = 0;
       this.onPointerMove = this.handlePointerMove.bind(this);
       this.onPointerLeave = this.handlePointerLeave.bind(this);
       this.start();
@@ -376,6 +384,14 @@ import fragShaderSrcBlend from './libs/Framework/Shaders/WebGL/fragshadersrcprem
       if(!this.running || this.disposed || this.paused){
         return;
       }
+
+      // 30fps 上限：待机动画不需要 60fps
+      var frameNow = performance.now();
+      if(this._lastFrameTime && frameNow - this._lastFrameTime < this._frameInterval){
+        this.animationFrame = requestAnimationFrame(this.loop.bind(this));
+        return;
+      }
+      this._lastFrameTime = frameNow;
 
       resizeCanvas(this.canvas);
       this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
