@@ -332,6 +332,7 @@ import { ref, computed, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PerfCounter from '@/perfcounter/PerfCounter.vue'
 import { asset } from '@/utils/siteMode'
+import { isMobileDevice } from '@/utils/device'
 import { useBlogStore, type ArticleListItem } from '@/blog/stores/blog'
 
 const route = useRoute()
@@ -557,7 +558,8 @@ onMounted(() => {
   if (el) el.addEventListener('scroll', onBlogScroll, { passive: true })
   showBar()
   setTimeout(completeBar, 120)
-  startBoot()
+  // 移动端直接呈现内容，跳过桌面风格的 boot 动画。
+  if (showSplash.value) startBoot()
 })
 
 onUnmounted(() => {
@@ -588,7 +590,7 @@ interface BootEntry {
   text: string
 }
 
-const showSplash = ref(true)
+const showSplash = ref(!isMobileDevice())
 const viewportRef = ref<HTMLElement | null>(null)
 const log = ref<BootEntry[]>([])
 const typingText = ref('')

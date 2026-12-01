@@ -228,7 +228,6 @@
                   <img v-if="article.cover" :src="coverUrl(article)" :alt="article.title" loading="lazy" />
                   <div v-else class="post-cover-fallback">
                     <span class="post-fallback-mark">{{ topCategoryPath(article.category, article.path).slice(0, 1) || 'B' }}</span>
-                    <span class="post-fallback-label">ENTRY / {{ topCategoryPath(article.category, article.path) }}</span>
                   </div>
                   <span class="post-index">{{ String(index + 1).padStart(2, '0') }}</span>
                   <span class="post-category" @click.stop="openCategory(article)">{{ topCategoryPath(article.category, article.path) }}</span>
@@ -267,7 +266,7 @@
         </div>
 
         <aside class="archive-rail">
-          <section class="rail-panel">
+          <section class="rail-panel rail-categories">
             <header class="rail-head">
               <h3>{{ $t('blog.categories') }}</h3>
               <span class="rail-code">A / INDEX</span>
@@ -1454,17 +1453,6 @@ onMounted(init)
   opacity: .45;
 }
 
-.post-fallback-label {
-  position: absolute;
-  left: 12px;
-  bottom: 10px;
-  font-family: var(--ak-font-mono);
-  font-size: 7.5px;
-  letter-spacing: .12em;
-  color: var(--ak-fg-subtle);
-  text-transform: uppercase;
-}
-
 .post-index {
   position: absolute;
   top: 0;
@@ -2045,9 +2033,17 @@ onMounted(init)
 }
 
 @media (max-width: 680px) {
-  .hero { padding-top: 34px; }
-  .hero-title { font-size: clamp(40px, 11vw, 58px); }
+  .featured-section,
+  .archive-section,
+  .category-section,
+  .about-section { padding-top: 44px; }
+
+  .hero { padding-top: 28px; }
+  .hero-title { font-size: clamp(36px, 10vw, 52px); }
+  .hero-title-rule { margin: 16px 0 14px; }
   .hero-title-rule::after { display: none; }
+  .hero-lead { font-size: 14px; line-height: 1.75; }
+  .hero-actions { margin-top: 22px; }
   .hero-stats { flex-wrap: wrap; gap: 0; }
   .hero-stat {
     flex: 1 1 45%;
@@ -2061,6 +2057,18 @@ onMounted(init)
   .hero-stat:nth-last-child(-n+2) { border-bottom: 0; }
   .hero-stat-value { font-size: 26px; }
   .hero-stat-value--date { font-size: 18px; }
+
+  .profile-panel { width: 100%; }
+  .profile-body { padding: 14px 15px; }
+  .profile-avatar-wrap { width: 58px; height: 58px; }
+  .profile-id h2 { font-size: 22px; }
+  .profile-data,
+  .profile-foot { display: none; }
+
+  .featured-media { min-height: 180px; }
+  .featured-content { padding: 20px 18px; }
+
+  .post-cover { aspect-ratio: 16 / 8; }
 
   .archive-grid { grid-template-columns: 1fr; }
   .archive-toolbar { gap: 8px; }
@@ -2076,6 +2084,10 @@ onMounted(init)
   .sort-toggle span { display: none; }
 
   .archive-rail { grid-template-columns: 1fr; }
+  /* 分类 chips 已在工具栏，移动端不再重复一整块分类索引 */
+  .rail-categories,
+  .rail-about,
+  .rail-status { display: none; }
 
   .directory-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .directory-card { min-height: 138px; padding: 13px; }
@@ -2089,12 +2101,42 @@ onMounted(init)
 @media (max-width: 440px) {
   .hero-kicker { gap: 5px; font-size: 8.5px; }
   .hero-kicker .kicker-status { display: none; }
-  .hero-actions { flex-direction: column; align-items: stretch; }
+  .hero-title { font-size: clamp(32px, 9.8vw, 44px); }
+
+  .hero-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+  }
   .hero-actions .blog-btn { justify-content: center; }
-  .hero-stat { flex-basis: 100%; border-left: 0 !important; padding-left: 0 !important; }
-  .hero-stat:not(:last-child) { border-bottom: 1px solid var(--ak-border-subtle); }
-  .directory-grid { grid-template-columns: 1fr; }
-  .about-banner { grid-template-columns: 1fr; }
-  .about-avatar { width: 56px; height: 56px; }
+  .hero-actions .blog-btn--ghost {
+    border-color: var(--ak-border);
+    background: var(--ak-bg-surface);
+  }
+  .hero-actions .blog-btn:first-child { grid-column: 1 / -1; }
+  .hero-actions kbd { display: none; }
+
+  .hero-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .hero-stats .hero-stat {
+    flex: initial;
+    padding: 10px 12px;
+    border-left: 0;
+    border-right: 1px solid var(--ak-border-subtle);
+    border-bottom: 1px solid var(--ak-border-subtle);
+  }
+  .hero-stats .hero-stat:nth-child(2n) { border-right: 0; }
+  .hero-stats .hero-stat:nth-last-child(-n+2) { border-bottom: 0; }
+  .hero-stat-value { font-size: 24px; }
+  .hero-stat-value--date { font-size: 16px; }
+
+  .directory-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .directory-card { min-height: 128px; padding: 12px; }
+  .directory-icon { width: 34px; height: 34px; }
+  .directory-name { font-size: 15px; }
+  .directory-number { font-size: 20px; }
+  .about-avatar { width: 52px; height: 52px; }
 }
 </style>

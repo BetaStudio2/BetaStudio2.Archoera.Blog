@@ -60,6 +60,11 @@
                   {{ $t('blog.minutes', { count: article.meta.reading_time_minutes }) }}
                 </span>
                 <span class="meta-item meta-id">DOC / {{ articleCode }}</span>
+                <button class="meta-copy" type="button" @click="copyLink">
+                  <svg v-if="!copied" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="1"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+                  <svg v-else viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>
+                  {{ copied ? $t('blog.copied') : $t('blog.copyLink') }}
+                </button>
               </div>
             </div>
 
@@ -488,7 +493,10 @@ function recreateScripts() {
   })
 }
 
+let loadSeq = 0
+
 async function init() {
+  const seq = ++loadSeq
   loading.value = true
   error.value = null
   try {
@@ -498,11 +506,13 @@ async function init() {
       try { await store.fetchCategories() } catch { /* 上下篇导航为可选增强，不阻断正文 */ }
     }
     const res = await api.getCategoryContent(path)
+    // 连续点击相关文章 / 上一篇下一篇时，忽略已经过期的请求
+    if (seq !== loadSeq) return
     article.value = res
   } catch (e: any) {
-    error.value = e.message
+    if (seq === loadSeq) error.value = e.message
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
 }
 
@@ -510,6 +520,17 @@ watch(() => article.value?.content, () => {
   if (article.value?.content) {
     nextTick(recreateScripts)
   }
+})
+
+// 同一路由组件内切换文章（相关文章 / 上一篇 / 下一篇）不会重新挂载，
+// 必须监听路径变化重新拉取正文。
+watch(articlePath, (nextPath, prevPath) => {
+  if (!nextPath || nextPath === prevPath) return
+  article.value = null
+  activeToc.value = ''
+  readPct.value = 0
+  copied.value = false
+  init()
 })
 
 // 界面语言切换时按对应语言版本重新加载文章内容
@@ -698,6 +719,21 @@ onUnmounted(() => {
   background: var(--ak-bg-surface);
   color: var(--ak-accent);
   font-size: 8.5px;
+}
+
+.meta-copy {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border: 1px solid var(--ak-accent-muted);
+  background: var(--ak-accent-subtle);
+  color: var(--ak-accent);
+  font-family: var(--ak-font-label);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  line-height: 1.2;
 }
 
 /* Document data panel */
@@ -1358,17 +1394,23 @@ onUnmounted(() => {
 }
 
 @media (max-width: 680px) {
-  .article-page { padding-bottom: 76px; }
-  .article-header { padding: 22px 0 26px; }
-  .header-top { gap: 9px; margin-bottom: 18px; }
-  .article-title { font-size: clamp(27px, 7.5vw, 40px); }
+  .article-page { padding-bottom: 68px; }
+  .article-header { padding: 20px 0 22px; }
+  .header-top { gap: 9px; margin-bottom: 16px; }
+  .article-title { font-size: clamp(26px, 7.2vw, 36px); }
   .article-subtitle { font-size: 13px; }
-  .article-meta { gap: 10px; margin-top: 16px; }
+  .article-meta { gap: 8px; margin-top: 14px; }
   .meta-id { display: none; }
+  .meta-copy { display: inline-flex; }
 
-  .cover-wrap { padding-top: 20px; }
-  .article-cover { aspect-ratio: 1.9 / 1; max-height: 260px; }
+  /* The mobile header already shows category / date / read time; drop the
+     duplicate large document panel and keep a compact copy action. */
+  .doc-panel { display: none; }
 
+  .cover-wrap { padding-top: 18px; }
+  .article-cover { aspect-ratio: 1.9 / 1; max-height: 240px; }
+
+  .related-section { padding-top: 40px; }
   .related-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
   .related-cover { height: 96px; }
   .related-body h3 { font-size: 13px; }
@@ -1388,5 +1430,6 @@ onUnmounted(() => {
   .related-grid { grid-template-columns: 1fr; }
   .related-cover { height: 110px; }
   .author-card .blog-btn { display: none; }
+  .article-meta { gap: 7px; }
 }
 </style>

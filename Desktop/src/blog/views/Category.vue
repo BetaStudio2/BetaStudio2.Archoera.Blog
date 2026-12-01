@@ -59,7 +59,7 @@
                 <span class="cat-info-label">ARTICLES</span>
               </div>
               <div>
-                <span class="cat-info-value">{{ currentCategory?.children?.length || 0 }}</span>
+                <span class="cat-info-value">{{ subCategories.length }}</span>
                 <span class="cat-info-label">SUBDIRS</span>
               </div>
               <div class="cat-info-wide">
@@ -76,7 +76,7 @@
       </header>
 
       <!-- ══ Sub-categories ══ -->
-      <div v-if="currentCategory?.children?.length" class="blog-container sub-section">
+      <div v-if="subCategories.length" class="blog-container sub-section">
         <div class="section-head">
           <span class="section-index">01</span>
           <div class="section-title-group">
@@ -84,12 +84,12 @@
             <h2 class="section-title">{{ $t('blog.subCategories') }}</h2>
           </div>
           <span class="section-rule"></span>
-          <span class="section-note">{{ currentCategory.children.length }} NODES</span>
+          <span class="section-note">{{ subCategories.length }} NODES</span>
         </div>
 
         <div class="sub-categories">
           <button
-            v-for="(sub, si) in currentCategory.children"
+            v-for="(sub, si) in subCategories"
             :key="sub.path"
             class="sub-cat-card"
             type="button"
@@ -114,7 +114,7 @@
       <!-- ══ Articles ══ -->
       <div v-if="articles.length" class="blog-container articles-section">
         <div class="section-head">
-          <span class="section-index">{{ currentCategory?.children?.length ? '02' : '01' }}</span>
+          <span class="section-index">{{ subCategories.length ? '02' : '01' }}</span>
           <div class="section-title-group">
             <span class="section-overline">ARCHIVE ENTRIES</span>
             <h2 class="section-title">{{ $t('blog.articlesTitle') }}</h2>
@@ -199,6 +199,13 @@ const articles = computed<ArticleListItem[]>(() => {
   const flat = store.flattenArticles(currentCategory.value.children || [])
   const path = normalizePath(route.params.path)
   return flat.filter(a => a.category === path || a.category.startsWith(path + '/'))
+})
+
+/** 子分类只展示目录；直属文档由下方文章列表负责，避免同一篇出现两次 */
+const subCategories = computed<CategoryNode[]>(() => {
+  return (currentCategory.value?.children || []).filter(
+    child => child.type === 'folder' || !!child.children?.length
+  )
 })
 
 const lastUpdated = computed(() => {
@@ -799,13 +806,21 @@ onMounted(init)
 
 @media (max-width: 680px) {
   .category-page { padding-bottom: 72px; }
-  .category-header { padding: 24px 0 28px; }
-  .cat-title { font-size: clamp(30px, 8vw, 44px); }
+  .category-header { padding: 22px 0 24px; }
+  .cat-title { font-size: clamp(28px, 8vw, 42px); }
   .cat-desc { font-size: 12.5px; }
-  .cat-info-grid { grid-template-columns: 1fr 1fr; }
-  .cat-info-wide { grid-column: 1 / -1; border-right: 0 !important; }
-  .cat-info-grid > div:nth-child(2) { border-right: 0; }
+  .cat-info-panel { width: 100%; }
+  .cat-info-grid { grid-template-columns: repeat(3, 1fr); }
+  .cat-info-grid > div { border-bottom: 0; }
+  .cat-info-grid > div:not(:last-child) { border-right: 1px solid var(--ak-border-subtle) !important; }
+  .cat-info-grid > div:last-child { border-right: 0 !important; }
+  .cat-info-wide { grid-column: auto; }
+  .cat-info-value { font-size: 22px; }
+  .cat-info-value--date { font-size: 15px; }
+  .cat-info-foot { display: none; }
 
+  .sub-section,
+  .articles-section { padding-top: 34px; }
   .sub-categories { grid-template-columns: 1fr; gap: 7px; }
   .sub-cat-card { padding: 12px 13px; }
   .sub-cat-index { display: none; }
@@ -820,7 +835,10 @@ onMounted(init)
 @media (max-width: 440px) {
   .cat-title-row { gap: 8px; }
   .cat-count-badge { height: 21px; font-size: 8.5px; }
-  .cat-info-grid { grid-template-columns: 1fr; }
-  .cat-info-grid > div { border-right: 0 !important; }
+  .cat-info-grid { grid-template-columns: repeat(3, 1fr); }
+  .cat-info-grid > div:not(:last-child) { border-right: 1px solid var(--ak-border-subtle) !important; }
+  .cat-info-grid > div:last-child { border-right: 0 !important; }
+  .cat-info-value { font-size: 20px; }
+  .cat-info-value--date { font-size: 14px; }
 }
 </style>

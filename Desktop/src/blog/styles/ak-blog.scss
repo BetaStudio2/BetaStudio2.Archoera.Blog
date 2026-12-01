@@ -1516,7 +1516,7 @@
 }
 
 @media (max-width: 640px) {
-  .header-bar { height: 58px; padding: 0 16px; }
+  .header-bar { height: 56px; padding: 0 16px; }
   .brand-mark { width: 34px; height: 34px; }
   .brand-name { font-size: 17px; }
   .brand-sub { font-size: 8px; }
@@ -1524,13 +1524,13 @@
   .header-actions { gap: 3px; }
   .icon-btn { width: 34px; height: 34px; }
   .header-search { width: 34px; height: 34px; }
-  .footer-grid { grid-template-columns: 1fr 1fr; gap: 28px; }
-  .footer-brand { grid-column: 1 / -1; }
-  .footer-inner { padding-top: 42px; }
+  .footer-grid { grid-template-columns: 1fr 1fr; gap: 26px; }
+  .footer-brand-block { grid-column: 1 / -1; }
+  .footer-inner { padding-top: 36px; padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
   .footer-bottom { flex-direction: column; align-items: flex-start; gap: 8px; padding-right: 52px; }
   .section-title { font-size: 23px; }
   .section-note { display: none; }
-  .fab-top { right: 14px; bottom: 18px; width: 42px; height: 42px; }
+  .fab-top { right: 14px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 42px; height: 42px; }
   .command-overlay { padding-top: 64px; }
   .command-panel { max-height: 78vh; }
   .article-prose { font-size: 15px; line-height: 1.78; }
@@ -1544,8 +1544,13 @@
 @media (max-width: 420px) {
   .brand-sub { display: none; }
   .header-actions .github-btn { display: none; }
-  .footer-grid { grid-template-columns: 1fr; }
-  .footer-brand { grid-column: auto; }
+  .section-index { width: 30px; height: 30px; font-size: 10px; }
+  .section-title { font-size: 21px; }
+  .section-overline { font-size: 9px; letter-spacing: .14em; }
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+  .footer-brand-block { grid-column: 1 / -1; }
+  .footer-status-card { grid-column: 1 / -1; }
+  .footer-tagline { margin: 12px 0 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
